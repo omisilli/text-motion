@@ -1,0 +1,22 @@
+{
+    "name": "@plusguard/text-motion",
+    "version": "1.0.0",
+    "description": "Text that moves by the letter, word or line. Splits text from HTML attributes, accessibly, and plays it in: letters on a spring, lines rising from a mask, a stripe through the letters on hover. With or without Lenis; zero dependencies — the pieces ready for GSAP too.",
+    "type": "module",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+        "./index.css": "./index.css"
+    },
+    "files": ["dist", "index.ts", "index.css", "README.md", "LICENSE"],
+    "sideEffects": ["*.css"],
+    "scripts": {
+        "build": "npx -p typescript tsc index.ts --outDir dist --declaration --target es2020 --module es2020 --lib dom,es2020 --strict"
+    },
+    "publishConfig": { "access": "public" },
+    "license": "MIT",
+    "author": "PlusGuard",
+    "repository": { "type": "git", "url": "git+https://github.com/omisilli/text-motion.git" },
+    "keywords": ["text", "split-text", "text-animation", "letters", "lines", "stagger", "menu", "hover", "data-attributes", "vanilla"]
+}

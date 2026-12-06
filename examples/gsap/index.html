@@ -1,0 +1,384 @@
+<!doctype html>
+<!-- Open by double-clicking: everything loads from jsDelivr, pinned to a
+     release. text-motion splits; GSAP moves the pieces. ?lenis: the page
+     scrolls with Lenis, joined to ScrollTrigger by gsap-connector. -->
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>text-motion — with GSAP</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.0.0/index.css" />
+        <!-- Only takes effect with ?lenis: it styles html.lenis. -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.css" />
+        <style>
+            :root {
+                --bg: #f6f6f4;
+                --surface: #ffffff;
+                --fg: #18181b;
+                --muted: #6b6b72;
+                --line: #e4e4e0;
+                --accent: #a374ff;
+                color-scheme: light;
+                scrollbar-gutter: stable;
+            }
+            /* Dark: as the switch says — or the system, its default. */
+            :root[data-scheme="dark"] {
+                --bg: #111113;
+                --surface: #1b1b1f;
+                --fg: #ededef;
+                --muted: #9a9aa3;
+                --line: #2c2c31;
+                color-scheme: dark;
+            }
+            * {
+                box-sizing: border-box;
+                margin: 0;
+            }
+            body {
+                font:
+                    17px/1.6 system-ui,
+                    -apple-system,
+                    "Segoe UI",
+                    Roboto,
+                    sans-serif;
+                color: var(--fg);
+                background: var(--bg);
+            }
+            code {
+                font:
+                    0.85em/1.4 ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    monospace;
+            }
+            a {
+                color: inherit;
+            }
+            button {
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+            }
+            .page {
+                max-width: 68rem;
+                margin: 0 auto;
+                padding: 4rem 1.25rem 60vh;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                gap: 6rem;
+            }
+            h1 {
+                font-size: clamp(2.4rem, 7vw, 4.5rem);
+                font-weight: 900;
+                line-height: 1;
+                letter-spacing: -0.04em;
+            }
+            h2 {
+                font-size: 1.375rem;
+                margin-bottom: 0.5rem;
+            }
+            p {
+                max-width: 46rem;
+                color: var(--muted);
+            }
+            .lead {
+                margin-top: 1rem;
+            }
+            .row {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+                align-items: center;
+                margin-top: 1rem;
+            }
+            .row > a,
+            .row > button {
+                font-size: 0.85rem;
+                text-decoration: none;
+                padding: 0.35rem 0.8rem;
+                border: 1px solid var(--line);
+                border-radius: 0.6rem;
+                background: var(--surface);
+            }
+            .row > a[aria-current="true"] {
+                background: var(--fg);
+                color: var(--bg);
+                border-color: var(--fg);
+            }
+            .scheme {
+                display: inline-flex;
+                width: fit-content;
+                gap: 0.25rem;
+                padding: 0.25rem;
+                border: 1px solid var(--line);
+                border-radius: 999px;
+            }
+            .scheme button {
+                padding: 0.35rem 0.8rem;
+                border: 0;
+                border-radius: 999px;
+                font-size: 0.8125rem;
+                line-height: 1.2;
+                color: var(--muted);
+                background: none;
+            }
+            .scheme button[aria-pressed="true"] {
+                color: var(--bg);
+                background: var(--fg);
+            }
+            .big {
+                margin-top: 1rem;
+                font-size: clamp(3rem, 11vw, 8.5rem);
+                font-weight: 900;
+                line-height: 0.92;
+                letter-spacing: -0.055em;
+            }
+            .lines {
+                margin-top: 1rem;
+                max-width: 52rem;
+                font-size: clamp(1.4rem, 3.2vw, 2.3rem);
+                font-weight: 700;
+                line-height: 1.2;
+                letter-spacing: -0.02em;
+                color: var(--fg);
+            }
+            .codes {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 1rem 2rem;
+                margin-top: 1rem;
+                padding: 0;
+                list-style: none;
+                font:
+                    700 clamp(1.4rem, 3vw, 2rem) / 1.2 ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    monospace;
+                text-transform: uppercase;
+            }
+            .codes a {
+                text-decoration: none;
+            }
+            .typed {
+                margin-top: 1rem;
+                font-size: clamp(1.8rem, 5vw, 3.4rem);
+                font-weight: 900;
+                letter-spacing: -0.04em;
+                line-height: 1.1;
+            }
+            .typed span {
+                color: var(--accent);
+            }
+            .typed span::after {
+                content: "";
+                display: inline-block;
+                width: 0.08em;
+                height: 0.9em;
+                margin-left: 0.06em;
+                vertical-align: -0.05em;
+                background: currentColor;
+                animation: blink 1s steps(1) infinite;
+            }
+            @keyframes blink {
+                50% {
+                    opacity: 0;
+                }
+            }
+        </style>
+        <script>
+            (() => {
+                let choice = "system";
+                try {
+                    choice = localStorage.getItem("pg-example-scheme") || "system";
+                } catch {}
+                const dark = choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+                document.documentElement.dataset.scheme = dark ? "dark" : "light";
+            })();
+        </script>
+    </head>
+    <body>
+        <main class="page">
+            <header>
+                <h1>text-motion + GSAP</h1>
+                <p class="lead">
+                    <code>splitText()</code> gives the pieces — letters, words, lines in a mask, each read aloud once
+                    — and GSAP moves them: from a timeline, tied to the scroll, with its own text plugins. GSAP is
+                    the page's; text-motion brings none.
+                </p>
+                <div class="row">
+                    <a id="lenis-off" href="?">The browser's own scroll</a>
+                    <a id="lenis-on" href="?lenis">With Lenis</a>
+                    <a href="../static/">← Without GSAP</a>
+                </div>
+                <div class="row">
+                    <div class="scheme" role="group" aria-label="Colour scheme">
+                        <button type="button" data-scheme-choice="system">System</button>
+                        <button type="button" data-scheme-choice="light">Light</button>
+                        <button type="button" data-scheme-choice="dark">Dark</button>
+                    </div>
+                </div>
+            </header>
+
+            <section>
+                <h2>Letters, from a GSAP tween</h2>
+                <p>
+                    <code>splitText(title, { type: "chars" })</code>, then
+                    <code>gsap.from(split.chars, { yPercent: 110, rotate: 12, stagger: 0.03 })</code>.
+                </p>
+                <h2 class="big" id="title">hello world</h2>
+                <div class="row"><button type="button" id="replay">Play again</button></div>
+            </section>
+
+            <section>
+                <h2>Lines, tied to the scroll</h2>
+                <p>
+                    <code>type: "lines"</code> puts each line in a mask; ScrollTrigger scrubs them up as the page
+                    scrolls — back down as it scrolls back. The width changes: split again, and
+                    <code>onSplit</code> makes the tween again.
+                </p>
+                <p class="lines" id="scrubbed">
+                    Each line rises as you scroll and sinks as you scroll back. The text is split once, again when
+                    the width changes, and the tween is made afresh each time — the reveal never loses its place.
+                </p>
+            </section>
+
+            <section>
+                <h2>ScrambleText</h2>
+                <p>
+                    GSAP's ScrambleTextPlugin — the letters shuffle, then settle, like a code being broken. Mouse over
+                    one. No splitting needed: it writes the text itself.
+                </p>
+                <ul class="codes">
+                    <li><a href="#" data-scramble>Work</a></li>
+                    <li><a href="#" data-scramble>Solutions</a></li>
+                    <li><a href="#" data-scramble>Contact</a></li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>TextPlugin — a typewriter</h2>
+                <p>GSAP's TextPlugin writes and unwrites a word, a letter at a time.</p>
+                <p class="typed" aria-live="off">We build <span id="typed">websites</span></p>
+            </section>
+        </main>
+
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrambleTextPlugin.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/TextPlugin.min.js"></script>
+        <script type="module">
+            import { splitText } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.0.0/dist/index.js";
+            import { connectGsap } from "https://cdn.jsdelivr.net/npm/@plusguard/gsap-connector@1.1.3/dist/index.js";
+
+            gsap.registerPlugin(ScrollTrigger, ScrambleTextPlugin, TextPlugin);
+            const query = new URLSearchParams(location.search);
+            const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+            // ?lenis: Lenis scrolls the page; gsap-connector keeps
+            // ScrollTrigger in step with it.
+            let lenis = null;
+            if (query.has("lenis")) {
+                const { default: Lenis } = await import("https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.mjs");
+                lenis = new Lenis({ autoRaf: true });
+            }
+            connectGsap({ gsap, ScrollTrigger, lenis });
+
+            // 1 · Letters from a tween.
+            const title = splitText("#title", { type: "chars" });
+            const letters = () =>
+                gsap.from(title.chars, {
+                    yPercent: 110,
+                    rotate: 12,
+                    opacity: 0,
+                    duration: 0.9,
+                    ease: "back.out(1.6)",
+                    stagger: 0.03,
+                });
+            let lettersTween = reduced ? null : letters();
+            document.getElementById("replay").addEventListener("click", () => {
+                if (reduced) return;
+                lettersTween?.progress(1).kill();
+                lettersTween = letters();
+            });
+
+            // 2 · Lines scrubbed by the scroll — made again on each split.
+            let scrub = null;
+            splitText("#scrubbed", {
+                type: "lines",
+                onSplit({ lines }) {
+                    scrub?.scrollTrigger?.kill();
+                    scrub?.kill();
+                    if (reduced) return;
+                    scrub = gsap.from(
+                        lines.map((l) => l.firstElementChild),
+                        {
+                            yPercent: 115,
+                            stagger: 0.15,
+                            ease: "none",
+                            scrollTrigger: { trigger: "#scrubbed", start: "top 85%", end: "bottom 45%", scrub: true },
+                        },
+                    );
+                },
+            });
+
+            // 3 · ScrambleText on hover.
+            document.querySelectorAll("[data-scramble]").forEach((a) => {
+                const text = a.textContent;
+                a.setAttribute("aria-label", text);
+                a.addEventListener("click", (e) => e.preventDefault());
+                a.addEventListener("pointerenter", (e) => {
+                    if (e.pointerType !== "mouse" || reduced) return;
+                    gsap.to(a, { duration: 0.6, scrambleText: { text, chars: "upperCase", speed: 0.6 } });
+                });
+            });
+
+            // 4 · TextPlugin: a word written and unwritten.
+            const typed = document.getElementById("typed");
+            const words = ["websites", "virtual tours", "menus that move"];
+            if (!reduced) {
+                const tl = gsap.timeline({ repeat: -1 });
+                words.forEach((word) => {
+                    tl.to(typed, { duration: word.length * 0.06, text: { value: word }, ease: "none" })
+                        .to({}, { duration: 1.4 })
+                        .to(typed, { duration: word.length * 0.03, text: { value: "" }, ease: "none" });
+                });
+            }
+
+            document.getElementById(query.has("lenis") ? "lenis-on" : "lenis-off").setAttribute("aria-current", "true");
+            document.getElementById("lenis-off").href = location.pathname;
+        </script>
+        <script>
+            (() => {
+                const key = "pg-example-scheme";
+                const root = document.documentElement;
+                const system = matchMedia("(prefers-color-scheme: dark)");
+                const buttons = document.querySelectorAll("[data-scheme-choice]");
+                let choice = "system";
+                try {
+                    choice = localStorage.getItem(key) || "system";
+                } catch {}
+                const apply = () => {
+                    const dark = choice === "dark" || (choice === "system" && system.matches);
+                    root.dataset.scheme = dark ? "dark" : "light";
+                    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.schemeChoice === choice)));
+                };
+                buttons.forEach((b) =>
+                    b.addEventListener("click", () => {
+                        choice = b.dataset.schemeChoice;
+                        try {
+                            localStorage.setItem(key, choice);
+                        } catch {}
+                        apply();
+                    }),
+                );
+                system.addEventListener("change", apply);
+                addEventListener("storage", (e) => {
+                    if (e.key !== key) return;
+                    choice = e.newValue || "system";
+                    apply();
+                });
+                apply();
+            })();
+        </script>
+    </body>
+</html>

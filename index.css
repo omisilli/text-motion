@@ -1,0 +1,233 @@
+/*
+ * text-motion — the CSS half: the pieces laid out, and the motion.
+ *
+ * Tune it with custom properties, on the element or any parent:
+ *
+ *   --pg-text-motion-delay       before the first piece moves     0ms
+ *   --pg-text-motion-stagger     between one piece and the next   20ms
+ *   --pg-text-motion-duration    letters 1.29s, lines 1.4s
+ *   --pg-text-motion-ease        letters the spring, lines an ease-out
+ *   --pg-text-motion-distance    how far right a letter starts    150px
+ *   --pg-text-motion-fade        a letter's fade in               0.4s
+ *   --pg-text-motion-stripe-1…3  the stripes' colours
+ *   --pg-text-motion-stripe-raise  the stripes' middle above the
+ *                                  baseline: 0.5ex, mid-lowercase
+ *   --pg-text-motion-stripe-height  how thick                       0.115em
+ *
+ * --pg-text-motion-spring is Poppr's spring (anime.js spring(0.75, 90, 8,
+ * 6)) as a CSS easing, for anything else of yours that should bounce in
+ * the same way: transition: scale 1.29s var(--pg-text-motion-spring).
+ */
+
+:root {
+    --pg-text-motion-spring: linear(
+        0,
+        0.177,
+        0.372,
+        0.565,
+        0.743,
+        0.895,
+        1.018,
+        1.108,
+        1.168,
+        1.2,
+        1.21,
+        1.201,
+        1.179,
+        1.15,
+        1.116,
+        1.083,
+        1.051,
+        1.023,
+        1.001,
+        0.984,
+        0.973,
+        0.966,
+        0.964,
+        0.965,
+        0.968,
+        0.973,
+        0.979,
+        0.984,
+        0.99,
+        0.995,
+        0.999,
+        1.002,
+        1.004,
+        1.006,
+        1.006,
+        1.006,
+        1.006,
+        1.005,
+        1.004,
+        1.003,
+        1.002,
+        1.001,
+        1,
+        1,
+        0.999,
+        0.999,
+        0.999,
+        0.999,
+        1
+    );
+}
+
+/* Read aloud in place of the pieces; not seen. */
+.pg-text-motion-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* A word holds together; a letter can move. */
+.pg-text-motion-word {
+    display: inline-block;
+    white-space: nowrap;
+}
+.pg-text-motion-char {
+    display: inline-block;
+}
+.pg-text-motion-line,
+.pg-text-motion-line-inner {
+    display: block;
+}
+/* The mask: a line clips what rises into it — with room for the
+   descenders below. */
+[data-pg-text-motion-mask] .pg-text-motion-line {
+    overflow: clip;
+    padding-bottom: 0.12em;
+    margin-bottom: -0.12em;
+}
+
+/* --- The motion: only for those who don't ask for less --- */
+@media (prefers-reduced-motion: no-preference) {
+    /* Before the script: hidden from the first frame, so that nothing is
+       seen and then taken away. Shown anyway after 3s if it never runs. */
+    @media (scripting: enabled) {
+        :is([data-pg-text-motion~="letters"], [data-pg-text-motion~="lines"]):not([data-pg-text-motion-state]) {
+            visibility: hidden;
+            animation: pg-text-motion-show 0s 3s forwards;
+        }
+    }
+
+    /* Letters: from the right, on a spring. */
+    [data-pg-text-motion~="letters"][data-pg-text-motion-state="ready"] .pg-text-motion-char {
+        opacity: 0;
+        translate: var(--pg-text-motion-distance, 150px) 0;
+    }
+    [data-pg-text-motion~="letters"][data-pg-text-motion-state="in"] .pg-text-motion-char {
+        --pg-text-motion-at: calc(
+            var(--pg-text-motion-delay, 0ms) + var(--pg-text-motion-i, 0) * var(--pg-text-motion-stagger, 20ms)
+        );
+        transition:
+            translate var(--pg-text-motion-duration, 1.29s) var(--pg-text-motion-ease, var(--pg-text-motion-spring))
+                var(--pg-text-motion-at),
+            opacity var(--pg-text-motion-fade, 0.4s) ease-out var(--pg-text-motion-at);
+    }
+
+    /* Lines: up from below, through the mask. */
+    [data-pg-text-motion~="lines"][data-pg-text-motion-state="ready"] .pg-text-motion-line-inner {
+        translate: 0 115%;
+    }
+    [data-pg-text-motion~="lines"][data-pg-text-motion-state="in"] .pg-text-motion-line-inner {
+        transition: translate var(--pg-text-motion-duration, 1.4s)
+            var(--pg-text-motion-ease, cubic-bezier(0.19, 1, 0.22, 1))
+            calc(var(--pg-text-motion-delay, 0ms) + var(--pg-text-motion-l, 0) * var(--pg-text-motion-stagger, 20ms));
+    }
+}
+
+@keyframes pg-text-motion-show {
+    to {
+        visibility: visible;
+    }
+}
+
+/* --- The stripe: through the letters, over one and under the next ---
+   The letters twice: the layer above shows every other one, and the
+   stripes run between the two. For a single line — a menu item, a
+   button. */
+[data-pg-text-motion~="stripe"] .pg-text-motion-split {
+    position: relative;
+    display: inline-block;
+}
+.pg-text-motion-top {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.pg-text-motion-top .pg-text-motion-char-under {
+    visibility: hidden;
+}
+/* On the baseline: a box of no height, as wide as the text and taking no
+   room — the stripes measured up from it, through the middle of the
+   lowercase letters (0.5ex), whatever the font and the line height. */
+.pg-text-motion-stripes {
+    position: relative;
+    display: inline-block;
+    vertical-align: baseline;
+    width: 100%;
+    height: 0;
+    margin-right: -100%;
+    pointer-events: none;
+}
+.pg-text-motion-stripe {
+    position: absolute;
+    left: -0.0375em;
+    right: -0.0375em;
+    height: var(--pg-text-motion-stripe-height, 0.115em);
+    bottom: calc(var(--pg-text-motion-stripe-raise, 0.5ex) - var(--pg-text-motion-stripe-height, 0.115em) / 2);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.8s cubic-bezier(0.4, 0, 0, 1);
+}
+.pg-text-motion-stripe-1 {
+    background: var(--pg-text-motion-stripe-1, #ffd074);
+    transition-delay: 0.1s;
+}
+.pg-text-motion-stripe-2 {
+    background: var(--pg-text-motion-stripe-2, #22d3b8);
+    transition-delay: 0.05s;
+}
+.pg-text-motion-stripe-3 {
+    background: var(--pg-text-motion-stripe-3, #a374ff);
+    transition-delay: 0s;
+}
+
+/* In: from the left, one colour after another. Kept: the current page. */
+:is(
+        [data-pg-text-motion~="stripe"]:focus-visible,
+        :is(a, button):focus-visible [data-pg-text-motion~="stripe"],
+        [data-pg-text-motion~="stripe"][aria-current]:not([aria-current="false"]),
+        [aria-current]:not([aria-current="false"]) [data-pg-text-motion~="stripe"]
+    )
+    .pg-text-motion-stripe {
+    transform: scaleX(1);
+    transform-origin: left;
+}
+@media (hover: hover) {
+    :is([data-pg-text-motion~="stripe"]:hover, :is(a, button):hover [data-pg-text-motion~="stripe"])
+        .pg-text-motion-stripe {
+        transform: scaleX(1);
+        transform-origin: left;
+    }
+    :is([data-pg-text-motion~="stripe"]:hover, :is(a, button):hover [data-pg-text-motion~="stripe"])
+        .pg-text-motion-stripe-1 {
+        transition-delay: 0s;
+    }
+    :is([data-pg-text-motion~="stripe"]:hover, :is(a, button):hover [data-pg-text-motion~="stripe"])
+        .pg-text-motion-stripe-3 {
+        transition-delay: 0.1s;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pg-text-motion-stripe {
+        transition-duration: 0s;
+    }
+}

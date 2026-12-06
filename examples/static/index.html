@@ -1,0 +1,572 @@
+<!doctype html>
+<!-- Open by double-clicking: everything loads from jsDelivr, pinned to a
+     release, so the page and the code always match. ?lenis: the page
+     scrolls with Lenis — the switch at the top. -->
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>text-motion — example</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.0.0/index.css" />
+        <!-- Only takes effect with ?lenis: it styles html.lenis. -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.css" />
+        <style>
+            :root {
+                --bg: #f6f6f4;
+                --surface: #ffffff;
+                --fg: #18181b;
+                --muted: #6b6b72;
+                --line: #e4e4e0;
+                --accent: #a374ff;
+                --menu-bg: #f8f7f3;
+                --menu-fg: #1d1d1f;
+                color-scheme: light;
+                scrollbar-gutter: stable;
+            }
+            /* Dark: as the switch says — or the system, its default. */
+            :root[data-scheme="dark"] {
+                --bg: #111113;
+                --surface: #1b1b1f;
+                --fg: #ededef;
+                --muted: #9a9aa3;
+                --line: #2c2c31;
+                --menu-bg: #1b1b1f;
+                --menu-fg: #f1f1f3;
+                color-scheme: dark;
+            }
+            * {
+                box-sizing: border-box;
+                margin: 0;
+            }
+            body {
+                font:
+                    17px/1.6 system-ui,
+                    -apple-system,
+                    "Segoe UI",
+                    Roboto,
+                    sans-serif;
+                color: var(--fg);
+                background: var(--bg);
+            }
+            code {
+                font:
+                    0.85em/1.4 ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    monospace;
+            }
+            a {
+                color: inherit;
+            }
+            button {
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+            }
+            .page {
+                max-width: 68rem;
+                margin: 0 auto;
+                padding: 4rem 1.25rem 10rem;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                gap: 6rem;
+            }
+            h1 {
+                font-size: clamp(2.4rem, 7vw, 4.5rem);
+                font-weight: 900;
+                line-height: 1;
+                letter-spacing: -0.04em;
+            }
+            h2 {
+                font-size: 1.375rem;
+                margin-bottom: 0.5rem;
+            }
+            p {
+                max-width: 46rem;
+                color: var(--muted);
+            }
+            .lead {
+                margin-top: 1rem;
+            }
+            .row {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+                align-items: center;
+                margin-top: 1rem;
+            }
+            .row > a,
+            .row > button {
+                font-size: 0.85rem;
+                text-decoration: none;
+                padding: 0.35rem 0.8rem;
+                border: 1px solid var(--line);
+                border-radius: 0.6rem;
+                background: var(--surface);
+            }
+            .row > a[aria-current="true"] {
+                background: var(--fg);
+                color: var(--bg);
+                border-color: var(--fg);
+            }
+
+            /* The colour-scheme switch. */
+            .scheme {
+                display: inline-flex;
+                width: fit-content;
+                gap: 0.25rem;
+                padding: 0.25rem;
+                border: 1px solid var(--line);
+                border-radius: 999px;
+            }
+            .scheme button {
+                padding: 0.35rem 0.8rem;
+                border: 0;
+                border-radius: 999px;
+                font-size: 0.8125rem;
+                line-height: 1.2;
+                color: var(--muted);
+                background: none;
+            }
+            .scheme button[aria-pressed="true"] {
+                color: var(--bg);
+                background: var(--fg);
+            }
+
+            /* Big, heavy, tight — Poppr's titles. */
+            .big {
+                font-size: clamp(3rem, 11vw, 8.5rem);
+                font-weight: 900;
+                line-height: 0.92;
+                letter-spacing: -0.055em;
+                color: var(--fg);
+            }
+            .big > span {
+                display: block;
+            }
+            .big > span:nth-child(2) {
+                padding-left: 0.6em;
+            }
+            .big > span:nth-child(3) {
+                padding-left: 1.6em;
+            }
+            .lines {
+                margin-top: 1rem;
+                max-width: 52rem;
+                font-size: clamp(1.4rem, 3.2vw, 2.3rem);
+                font-weight: 700;
+                line-height: 1.2;
+                letter-spacing: -0.02em;
+                color: var(--fg);
+            }
+            .lines em {
+                color: var(--accent);
+            }
+            .note {
+                margin-top: 0.75rem;
+                font-size: 0.875rem;
+                color: var(--muted);
+            }
+
+            /* Stripe links. */
+            .striped {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.25rem 2.5rem;
+                margin-top: 1rem;
+                padding: 0;
+                list-style: none;
+                font-size: clamp(2rem, 6vw, 4rem);
+                font-weight: 900;
+                letter-spacing: -0.045em;
+                line-height: 1.1;
+            }
+            .striped a {
+                text-decoration: none;
+            }
+
+            /* Only split: a wave of your own, from each letter's index. */
+            .wave {
+                margin-top: 1rem;
+                font-size: clamp(2rem, 6vw, 4rem);
+                font-weight: 900;
+                letter-spacing: -0.04em;
+                width: fit-content;
+            }
+            .wave .pg-text-motion-char {
+                transition: translate 0.5s var(--pg-text-motion-spring) calc(var(--pg-text-motion-i) * 25ms);
+            }
+            @media (hover: hover) {
+                .wave:hover .pg-text-motion-char {
+                    translate: 0 -0.18em;
+                }
+            }
+
+            .spacer {
+                height: 60vh;
+                display: grid;
+                place-items: center;
+                color: var(--muted);
+                font-size: 0.875rem;
+            }
+
+            /* The menu. */
+            .open-menu,
+            .close-menu {
+                width: 4.25rem;
+                height: 4.25rem;
+                border: 0;
+                border-radius: 50%;
+                color: #fff;
+                background: var(--accent);
+                font-size: 0.8125rem;
+                font-weight: 700;
+            }
+            .open-menu {
+                position: fixed;
+                right: 1.25rem;
+                bottom: 1.25rem;
+                z-index: 10;
+            }
+            .close-menu {
+                position: absolute;
+                top: 1.25rem;
+                right: 1.25rem;
+                color: var(--menu-fg);
+                background: none;
+                border: 1px solid var(--accent);
+                font-size: 1.5rem;
+            }
+            .menu {
+                position: fixed;
+                inset: 0;
+                z-index: 20;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+                align-items: center;
+                gap: 2rem;
+                padding: 2rem clamp(1.25rem, 4vw, 3.5rem);
+                color: var(--menu-fg);
+                background: var(--menu-bg);
+                opacity: 0;
+                visibility: hidden;
+                transition:
+                    opacity 0.35s,
+                    visibility 0.35s;
+            }
+            .menu[data-open] {
+                opacity: 1;
+                visibility: visible;
+            }
+            .menu-info {
+                align-self: end;
+                padding-bottom: 2rem;
+                font-size: clamp(1.1rem, 2.2vw, 1.75rem);
+                line-height: 1.25;
+                letter-spacing: -0.02em;
+            }
+            .menu-info small {
+                display: block;
+                margin-bottom: 1rem;
+                font-size: 0.75rem;
+                font-weight: 700;
+                letter-spacing: 0.2em;
+                text-transform: uppercase;
+                color: var(--accent);
+            }
+            .menu-info a {
+                text-decoration: none;
+            }
+            .menu ul {
+                padding: 0;
+                list-style: none;
+            }
+            .menu li a {
+                display: inline-block;
+                font-size: clamp(2.6rem, 8.5vw, 6.5rem);
+                font-weight: 900;
+                line-height: 0.98;
+                letter-spacing: -0.055em;
+                text-decoration: none;
+            }
+            .badge {
+                display: inline-grid;
+                place-items: center;
+                min-width: 1.9rem;
+                height: 1.9rem;
+                margin-left: 0.4rem;
+                padding: 0 0.4rem;
+                border-radius: 999px;
+                vertical-align: top;
+                font-size: 0.875rem;
+                font-weight: 700;
+                letter-spacing: 0;
+                color: #1d1d1f;
+                background: #22d3b8;
+                scale: 0;
+            }
+            .badge.yellow {
+                background: #ffd074;
+            }
+            /* The badges grow on the same spring, 100ms apart. */
+            .menu[data-open] .badge {
+                scale: 1;
+                transition: scale 1.29s var(--pg-text-motion-spring) 0.55s;
+            }
+            .menu[data-open] .badge.yellow {
+                transition-delay: 0.65s;
+            }
+            @media (max-width: 48rem) {
+                .menu {
+                    grid-template-columns: minmax(0, 1fr);
+                    align-content: center;
+                }
+                .menu-info {
+                    order: 2;
+                    padding: 0;
+                }
+            }
+            html:has(.menu[data-open]) {
+                overflow: hidden;
+            }
+        </style>
+        <script>
+            // Light or dark before the first paint: the switch's choice — one for
+            // every example — or the system's.
+            (() => {
+                let choice = "system";
+                try {
+                    choice = localStorage.getItem("pg-example-scheme") || "system";
+                } catch {}
+                const dark = choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+                document.documentElement.dataset.scheme = dark ? "dark" : "light";
+            })();
+        </script>
+    </head>
+    <body>
+        <main class="page">
+            <header>
+                <h1 data-pg-text-motion="letters">text-motion</h1>
+                <p class="lead">
+                    Text that moves by the letter, word or line — split from HTML attributes, read aloud once, played
+                    in as it comes into view or from code. The motion is CSS; no dependencies. With and without Lenis:
+                </p>
+                <div class="row">
+                    <a id="lenis-off" href="?">The browser's own scroll</a>
+                    <a id="lenis-on" href="?lenis">With Lenis</a>
+                    <a href="../gsap/">With GSAP →</a>
+                </div>
+                <div class="row">
+                    <div class="scheme" role="group" aria-label="Colour scheme">
+                        <button type="button" data-scheme-choice="system">System</button>
+                        <button type="button" data-scheme-choice="light">Light</button>
+                        <button type="button" data-scheme-choice="dark">Dark</button>
+                    </div>
+                </div>
+            </header>
+
+            <section>
+                <h2>Letters</h2>
+                <p>
+                    <code>data-pg-text-motion="letters"</code> — each letter from the right, on Poppr's spring, 20ms
+                    after the one before.
+                </p>
+                <h2 class="big" id="hero" data-pg-text-motion="letters">
+                    <span>custom</span>
+                    <span>virtual</span>
+                    <span>tours</span>
+                </h2>
+                <div class="row"><button type="button" data-replay="#hero">Play again</button></div>
+            </section>
+
+            <section>
+                <h2>Lines</h2>
+                <p>
+                    <code>data-pg-text-motion="lines"</code> — each line rises from a mask. The lines are found where
+                    the text wraps; change the window's width and they are found again.
+                </p>
+                <p class="lines" id="story" data-pg-text-motion="lines">
+                    We build virtual tours and immersive websites that people <em>actually explore</em> — for hotels,
+                    museums, factories and whole cities, from the first photograph to the last line of code.
+                </p>
+                <div class="row"><button type="button" data-replay="#story">Play again</button></div>
+            </section>
+
+            <div class="spacer">Further down — these play as they come into view.</div>
+
+            <section>
+                <h2>Coming into view</h2>
+                <p>The default: played once, as it comes into view — with Lenis or without.</p>
+                <h2 class="big" data-pg-text-motion="letters">
+                    <span>let's make</span>
+                    <span>great work</span>
+                    <span>together</span>
+                </h2>
+            </section>
+
+            <section>
+                <h2>The stripe</h2>
+                <p>
+                    <code>data-pg-text-motion="stripe"</code> — mouse over one: three stripes run through the letters,
+                    over one and under the next. The current page — <code>aria-current</code> — keeps it.
+                </p>
+                <ul class="striped">
+                    <li><a href="#" data-pg-text-motion="stripe">work</a></li>
+                    <li><a href="#" data-pg-text-motion="stripe" aria-current="page">solutions</a></li>
+                    <li><a href="#" data-pg-text-motion="stripe">insights</a></li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>Only split</h2>
+                <p>
+                    <code>data-pg-text-motion-split="chars"</code> — the pieces, and nothing else. Each letter carries
+                    <code>--pg-text-motion-i</code>; this wave is the page's own CSS. Mouse over it.
+                </p>
+                <p class="wave" data-pg-text-motion-split="chars">hello there</p>
+            </section>
+
+            <section>
+                <h2>The menu</h2>
+                <p>
+                    The round button: <code>data-pg-text-motion="letters stripe"</code> and
+                    <code>data-pg-text-motion-on="code"</code> on each item; <code>playTextMotion(menu)</code> as it
+                    opens, <code>resetTextMotion(menu)</code> once it has closed. Each row starts 50ms later and further
+                    right — two custom properties on it.
+                </p>
+            </section>
+        </main>
+
+        <button type="button" class="open-menu" id="open-menu" aria-expanded="false" aria-controls="menu">Menu</button>
+        <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu">
+            <button type="button" class="close-menu" id="close-menu" aria-label="Close the menu">×</button>
+            <div class="menu-info">
+                <small>Get in touch</small>
+                <a href="#">hello@example.com</a><br />
+                <a href="#">+32 (0)9 000 00 00</a>
+            </div>
+            <ul>
+                <li>
+                    <a href="#" data-pg-text-motion="letters stripe" data-pg-text-motion-on="code"
+                        style="--pg-text-motion-delay: 200ms; --pg-text-motion-distance: 150px">work</a
+                    ><span class="badge">46</span>
+                </li>
+                <li>
+                    <a href="#" data-pg-text-motion="letters stripe" data-pg-text-motion-on="code" aria-current="page"
+                        style="--pg-text-motion-delay: 250ms; --pg-text-motion-distance: 300px">solutions</a>
+                </li>
+                <li>
+                    <a href="#" data-pg-text-motion="letters stripe" data-pg-text-motion-on="code"
+                        style="--pg-text-motion-delay: 300ms; --pg-text-motion-distance: 450px">about us</a>
+                </li>
+                <li>
+                    <a href="#" data-pg-text-motion="letters stripe" data-pg-text-motion-on="code"
+                        style="--pg-text-motion-delay: 350ms; --pg-text-motion-distance: 600px">insights</a>
+                </li>
+                <li>
+                    <a href="#" data-pg-text-motion="letters stripe" data-pg-text-motion-on="code"
+                        style="--pg-text-motion-delay: 400ms; --pg-text-motion-distance: 750px">careers</a
+                    ><span class="badge yellow">3</span>
+                </li>
+                <li>
+                    <a href="#" data-pg-text-motion="letters stripe" data-pg-text-motion-on="code"
+                        style="--pg-text-motion-delay: 450ms; --pg-text-motion-distance: 900px">contact</a>
+                </li>
+            </ul>
+        </div>
+
+        <script type="module">
+            import {
+                initTextMotion,
+                playTextMotion,
+                resetTextMotion,
+            } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.0.0/dist/index.js";
+
+            const query = new URLSearchParams(location.search);
+
+            // ?lenis: the page scrolls with Lenis. Nothing to connect — the
+            // package sees elements come into view either way.
+            let lenis = null;
+            if (query.has("lenis")) {
+                const { default: Lenis } = await import("https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.mjs");
+                lenis = new Lenis({ autoRaf: true });
+            }
+
+            initTextMotion();
+
+            // Links here go nowhere.
+            document.querySelectorAll('a[href="#"]').forEach((a) => a.addEventListener("click", (e) => e.preventDefault()));
+
+            document.querySelectorAll("[data-replay]").forEach((b) =>
+                b.addEventListener("click", () => playTextMotion(b.dataset.replay)),
+            );
+
+            // The menu: the items played as it opens, hidden again once it
+            // has faded out.
+            const menu = document.getElementById("menu");
+            const opener = document.getElementById("open-menu");
+            let closing = 0;
+            const open = () => {
+                if (menu.hasAttribute("data-open")) return;
+                clearTimeout(closing);
+                resetTextMotion(menu);
+                menu.setAttribute("data-open", "");
+                opener.setAttribute("aria-expanded", "true");
+                playTextMotion(menu);
+                lenis?.stop();
+                document.getElementById("close-menu").focus({ preventScroll: true });
+            };
+            const close = () => {
+                if (!menu.hasAttribute("data-open")) return;
+                menu.removeAttribute("data-open");
+                opener.setAttribute("aria-expanded", "false");
+                closing = setTimeout(() => resetTextMotion(menu), 350);
+                lenis?.start();
+                opener.focus({ preventScroll: true });
+            };
+            opener.addEventListener("click", open);
+            document.getElementById("close-menu").addEventListener("click", close);
+            menu.querySelectorAll("a").forEach((a) => a.addEventListener("click", close));
+            addEventListener("keydown", (e) => e.key === "Escape" && close());
+
+            // The switch: the one in use is marked.
+            document.getElementById(query.has("lenis") ? "lenis-on" : "lenis-off").setAttribute("aria-current", "true");
+            document.getElementById("lenis-off").href = location.pathname;
+        </script>
+        <script>
+            // The colour-scheme switch: one choice for every example, kept in this
+            // browser — an example open in another tab follows it.
+            (() => {
+                const key = "pg-example-scheme";
+                const root = document.documentElement;
+                const system = matchMedia("(prefers-color-scheme: dark)");
+                const buttons = document.querySelectorAll("[data-scheme-choice]");
+                let choice = "system";
+                try {
+                    choice = localStorage.getItem(key) || "system";
+                } catch {}
+                const apply = () => {
+                    const dark = choice === "dark" || (choice === "system" && system.matches);
+                    root.dataset.scheme = dark ? "dark" : "light";
+                    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.schemeChoice === choice)));
+                };
+                buttons.forEach((b) =>
+                    b.addEventListener("click", () => {
+                        choice = b.dataset.schemeChoice;
+                        try {
+                            localStorage.setItem(key, choice);
+                        } catch {}
+                        apply();
+                    }),
+                );
+                system.addEventListener("change", apply);
+                addEventListener("storage", (e) => {
+                    if (e.key !== key) return;
+                    choice = e.newValue || "system";
+                    apply();
+                });
+                apply();
+            })();
+        </script>
+    </body>
+</html>

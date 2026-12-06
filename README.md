@@ -1,0 +1,268 @@
+# text-motion
+
+Text that moves by the letter, word or line. Split from HTML attributes,
+read aloud once, played in as it comes into view or from code:
+
+- **Letters** — each from the right, on a spring, one after another
+  (Poppr's titles and menu).
+- **Lines** — each rises from a mask.
+- **A stripe** — on hover, three stripes run through the letters, over one
+  and under the next (Poppr's menu).
+- **Only split** — the pieces, each with its index, for your own CSS or
+  for GSAP.
+
+The motion is CSS; zero dependencies. With or without Lenis.
+
+```sh
+npm install @plusguard/text-motion
+```
+
+## Quick start
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.0.0/index.css" />
+
+<h1 data-pg-text-motion="letters">Custom virtual tours</h1>
+<p data-pg-text-motion="lines">A long paragraph, line by line…</p>
+<a href="/work" data-pg-text-motion="stripe">work</a>
+
+<script type="module">
+    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.0.0/dist/index.js";
+    initTextMotion();
+</script>
+```
+
+`initTextMotion()` once for the page: it splits every marked element and
+plays it as it comes into view. Elements added later — by React, say — are
+found and split too.
+
+## The attributes
+
+| Attribute | |
+| --- | --- |
+| `data-pg-text-motion` | `letters`, `lines`, `stripe` — or several: `"letters stripe"` |
+| `data-pg-text-motion-on` | `view` (default) — once, as it comes into view · `code` — from `playTextMotion()` |
+| `data-pg-text-motion-split` | `chars`, `words`, `lines` (or several) — only split, no motion |
+
+Set by the package:
+
+| | |
+| --- | --- |
+| `data-pg-text-motion-state` | `ready` (hidden, waiting) · `in` (played) |
+| `data-pg-text-motion-mask` | its lines are in a mask |
+
+### Letters
+
+Each letter slides in from the right and fades in, 20ms after the one
+before, on Poppr's spring — it overshoots and settles.
+
+### Lines
+
+The text is split where it wraps; each line is a box that clips (the
+mask), and the line inside rises into it. The lines are measured once the
+fonts are in and measured again as the element's width changes — a played
+element stays played.
+
+### The stripe
+
+Mouse over it — or over the link or button it is in — and three stripes
+grow from the left, one colour after another, and shrink to the right as
+the mouse leaves. The letters are drawn twice: the copy above shows every
+other letter, so the stripes run over one letter and under the next.
+The current page — `aria-current` on it or on its link — keeps the stripe;
+so does keyboard focus. For a single line: a menu item, a button.
+
+Hover only on devices with a mouse (`@media (hover: hover)`).
+
+## Tuning — custom properties
+
+On the element, or on any parent:
+
+| Property | Default | |
+| --- | --- | --- |
+| `--pg-text-motion-delay` | `0ms` | before the first piece moves |
+| `--pg-text-motion-stagger` | `20ms` | between one piece and the next |
+| `--pg-text-motion-duration` | `1.29s` letters, `1.4s` lines | |
+| `--pg-text-motion-ease` | the spring · an ease-out | |
+| `--pg-text-motion-distance` | `150px` | how far right a letter starts |
+| `--pg-text-motion-fade` | `0.4s` | a letter's fade in |
+| `--pg-text-motion-stripe-1`, `-2`, `-3` | yellow, turquoise, purple | the stripes |
+| `--pg-text-motion-stripe-raise` | `0.5ex` | their middle, above the baseline — the middle of the lowercase letters, in any font |
+| `--pg-text-motion-stripe-height` | `0.115em` | how thick |
+
+`--pg-text-motion-spring` is the spring as a CSS easing (`linear()`), for
+anything else of yours that should bounce the same way:
+
+```css
+.badge {
+    transition: scale 1.29s var(--pg-text-motion-spring);
+}
+```
+
+A menu whose rows start one after another, each further right — as
+Poppr's:
+
+```html
+<a data-pg-text-motion="letters stripe" data-pg-text-motion-on="code"
+   style="--pg-text-motion-delay: 200ms; --pg-text-motion-distance: 150px">work</a>
+<a data-pg-text-motion="letters stripe" data-pg-text-motion-on="code"
+   style="--pg-text-motion-delay: 250ms; --pg-text-motion-distance: 300px">solutions</a>
+```
+
+## From code
+
+```ts
+initTextMotion(): () => void
+playTextMotion(target: Element | string): void
+resetTextMotion(target: Element | string): void
+splitText(target: Element | string, options?: SplitOptions): Split
+```
+
+**`playTextMotion(target)`** plays every marked element in `target` (or
+`target` itself) — played already, it plays again. **`resetTextMotion`**
+hides them at once, ready to play. A menu:
+
+```js
+openButton.addEventListener("click", () => {
+    menu.setAttribute("data-open", "");
+    playTextMotion(menu);
+});
+closeButton.addEventListener("click", () => {
+    menu.removeAttribute("data-open");
+    setTimeout(() => resetTextMotion(menu), 350); // once it has faded out
+});
+```
+
+**`initTextMotion()`** returns its cleanup: every element back to its text.
+Called again, the newest call counts.
+
+### The pieces
+
+```html
+<span class="pg-text-motion-word" style="--pg-text-motion-w: 0">
+    <span class="pg-text-motion-char" style="--pg-text-motion-i: 0">h</span>…
+</span>
+```
+
+| Class | Index | |
+| --- | --- | --- |
+| `pg-text-motion-char` | `--pg-text-motion-i` | a letter — counted through the whole element |
+| `pg-text-motion-word` | `--pg-text-motion-w` | a word: its letters never part |
+| `pg-text-motion-line` › `-line-inner` | `--pg-text-motion-l` | a line, and what moves in it |
+
+The text stays among its own elements — an `<em>`, a `<span>` of yours —
+so your selectors still find them; with lines, those elements are cloned
+into each line they cross. A wave of your own, from the index alone:
+
+```html
+<p class="wave" data-pg-text-motion-split="chars">hello there</p>
+```
+
+```css
+.wave .pg-text-motion-char {
+    transition: translate 0.5s var(--pg-text-motion-spring) calc(var(--pg-text-motion-i) * 25ms);
+}
+@media (hover: hover) {
+    .wave:hover .pg-text-motion-char {
+        translate: 0 -0.18em;
+    }
+}
+```
+
+### React
+
+```jsx
+useEffect(() => initTextMotion(), []);
+```
+
+Once, in the layout: elements that mount later are split as they appear.
+Let React not change the text of a split element — key it, so a new text is
+a new element.
+
+## Read aloud once
+
+The pieces are `aria-hidden`, and a visually hidden copy of the text
+stands beside them — a screen reader reads "Custom virtual tours", not
+"C, u, s, t…". An element with links or buttons inside keeps them as they
+are: its pieces are not hidden, and no copy is added.
+
+## Before the script, and reduced motion
+
+Elements that will move are hidden from the first frame
+(`@media (scripting: enabled)`), so nothing is seen and then taken away;
+should the script never run, they show after 3 seconds. Under
+`prefers-reduced-motion: reduce` nothing is hidden and nothing moves — the
+text is simply there; the stripe appears without its sweep.
+
+An element above the screen when the page opens — a reload low down — is
+shown at once, not left waiting for you to scroll back up to it.
+
+## Lenis
+
+Nothing to connect: the package sees elements come into view through an
+IntersectionObserver, whatever scrolls the page. Both examples run with and
+without Lenis — the switch at the top of each.
+
+## With GSAP
+
+text-motion splits; GSAP can do the moving. `splitText()` gives the pieces
+— each read aloud once, lines in a mask — and splits the lines again as the
+width changes, calling `onSplit` each time:
+
+```js
+import { splitText } from "@plusguard/text-motion";
+
+const title = splitText("#title", { type: "chars" });
+gsap.from(title.chars, { yPercent: 110, opacity: 0, stagger: 0.03, ease: "back.out(1.6)" });
+
+let tween;
+splitText("#story", {
+    type: "lines",
+    onSplit({ lines }) {
+        tween?.scrollTrigger?.kill();
+        tween?.kill();
+        tween = gsap.from(lines.map((l) => l.firstElementChild), {
+            yPercent: 115,
+            stagger: 0.15,
+            scrollTrigger: { trigger: "#story", start: "top 85%", end: "bottom 45%", scrub: true },
+        });
+    },
+});
+```
+
+| `SplitOptions` | Default | |
+| --- | --- | --- |
+| `type` | `"chars"` | `"chars"`, `"words"`, `"lines"` — or several: `"lines, chars"` |
+| `mask` | with lines | lines in a box that clips them |
+| `onSplit(parts)` | — | after each split |
+
+It returns `{ chars, words, lines, revert() }`.
+
+GSAP has text tools of its own — free for everyone since 2025:
+
+- **SplitText** — GSAP's splitter: chars, words, lines, masks, re-splitting
+  on resize. Choose it when GSAP is on the page anyway and you want its
+  tweens to resync on each split by themselves; choose text-motion when the
+  motion can be CSS — no GSAP to load — or for the ready effects here.
+- **ScrambleTextPlugin** — the letters shuffle through random characters
+  and settle on the text, like a code being broken. A hover on a link, a
+  number counting in.
+- **TextPlugin** — writes text a letter (or a word) at a time: a typewriter.
+
+ScrambleText and TextPlugin rewrite the text themselves — no splitting.
+[`examples/gsap`](examples/gsap/index.html) shows all of them beside
+text-motion.
+
+## Examples
+
+- [`examples/static`](examples/static/index.html) — letters, lines, the
+  stripe, only split, a full-screen menu as Poppr's.
+- [`examples/gsap`](examples/gsap/index.html) — `splitText()` with GSAP
+  tweens and ScrollTrigger, ScrambleText, TextPlugin.
+
+Each opens by double-clicking, with or without Lenis.
+
+## License
+
+MIT. The letters, the lines and the stripe follow poppr.be's menu and
+titles.
