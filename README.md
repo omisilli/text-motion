@@ -26,14 +26,14 @@ npm install @plusguard/text-motion
 ## Quick start
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.1/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.2/index.css" />
 
 <h1 data-pg-text-motion="letters">Custom virtual tours</h1>
 <p data-pg-text-motion="lines">A long paragraph, line by line…</p>
 <a href="/work" data-pg-text-motion="stripe">work</a>
 
 <script type="module">
-    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.1/dist/index.js";
+    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.2/dist/index.js";
     initTextMotion();
 </script>
 ```
@@ -79,7 +79,8 @@ grow from the left, one colour after another, and shrink to the right as
 the mouse leaves. The letters are drawn twice: the copy above shows every
 other letter, so the stripes run over one letter and under the next.
 The current page — `aria-current` on it or on its link — keeps the stripe;
-so does keyboard focus. For a single line: a menu item, a button.
+so does keyboard focus. With letters too, the current page's stripe waits
+while they come in, and sweeps in once the last one has arrived. For a single line: a menu item, a button.
 
 Hover only on devices with a mouse (`@media (hover: hover)`).
 

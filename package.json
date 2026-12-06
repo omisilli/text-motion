@@ -1,6 +1,6 @@
 {
     "name": "@plusguard/text-motion",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "description": "Text that moves by the letter, word or line. Splits text from HTML attributes, accessibly, and plays it in: letters on a spring, lines rising from a mask, a stripe through the letters on hover, scramble, a typewriter, a logo that gathers as the page scrolls. With or without Lenis; zero dependencies — the pieces ready for GSAP too.",
     "type": "module",
     "main": "./dist/index.js",

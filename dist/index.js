@@ -213,6 +213,8 @@ function build(h) {
         // The stripes first: a line of no width on the text's baseline, so
         // they sit by the letters whatever the font and the line height.
         wrap?.prepend(stripes);
+        // How many letters: the current page's stripe waits for them all.
+        wrap?.style.setProperty("--pg-text-motion-n", String(parts.chars.length));
         wrap?.append(top);
     }
     h.parts = parts;
