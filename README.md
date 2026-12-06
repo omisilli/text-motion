@@ -68,6 +68,11 @@ Set by the package:
 
 Each letter slides in from the right and fades in, 20ms after the one
 before, on Poppr's spring — it overshoots and settles.
+Without the bounce — in, and stop — an ease-out in place of the spring:
+
+```html
+<h1 data-pg-text-motion="letters" style="--pg-text-motion-ease: cubic-bezier(0.19, 1, 0.22, 1)">…</h1>
+```
 
 ### Lines
 
