@@ -26,14 +26,14 @@ npm install @plusguard/text-motion
 ## Quick start
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.0/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.1/index.css" />
 
 <h1 data-pg-text-motion="letters">Custom virtual tours</h1>
 <p data-pg-text-motion="lines">A long paragraph, line by line…</p>
 <a href="/work" data-pg-text-motion="stripe">work</a>
 
 <script type="module">
-    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.0/dist/index.js";
+    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.1/dist/index.js";
     initTextMotion();
 </script>
 ```
@@ -115,8 +115,8 @@ not typed yet take no room. The caret is `.pg-text-motion-caret`:
 ### Gather
 
 ```html
-<a href="/" class="logo" aria-label="atlas — home">
-    <span data-pg-text-motion="gather">atlas</span>
+<a href="/" class="logo" aria-label="motion — home">
+    <span data-pg-text-motion="gather">motion</span>
     <span class="pg-imageGroup logo-icon" aria-hidden="true"><svg>…</svg></span>
 </a>
 ```
