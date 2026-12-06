@@ -13,6 +13,7 @@ export type Split = SplitParts & {
     revert(): void;
 };
 export declare function splitText(target: Element | string, options?: SplitOptions): Split;
+export declare function flapText(target: Element | string, text: string): void;
 export declare function playTextMotion(target: Element | string): void;
 export declare function resetTextMotion(target: Element | string): void;
 export declare function initTextMotion(): () => void;

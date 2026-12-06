@@ -12,6 +12,9 @@ read aloud once, played in as it comes into view or from code:
   on hover or as they come into view.
 - **Type** — a typewriter behind a blinking caret; given words, each typed,
   held, erased, and the next.
+- **Appear** — a paragraph, letter after letter, line after line.
+- **Flap** — a departures board: each letter a tile that turns until it
+  shows its own; change the text from code and only those tiles turn.
 - **Gather** — a logo as Poppr's: while the page scrolls its letters tilt,
   gather into the middle and fade; as it stops, back.
 - **Only split** — the pieces, each with its index, for your own CSS or
@@ -26,14 +29,14 @@ npm install @plusguard/text-motion
 ## Quick start
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.2/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.0/index.css" />
 
 <h1 data-pg-text-motion="letters">Custom virtual tours</h1>
 <p data-pg-text-motion="lines">A long paragraph, line by line…</p>
 <a href="/work" data-pg-text-motion="stripe">work</a>
 
 <script type="module">
-    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.2/dist/index.js";
+    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.0/dist/index.js";
     initTextMotion();
 </script>
 ```
@@ -46,9 +49,10 @@ found and split too.
 
 | Attribute | |
 | --- | --- |
-| `data-pg-text-motion` | `letters`, `lines`, `stripe`, `scramble`, `type`, `gather` — or several: `"letters stripe"` |
-| `data-pg-text-motion-on` | `view` (default) — once, as it comes into view · `code` — from `playTextMotion()` · `hover` — scramble, on the mouse |
-| `data-pg-text-motion-chars` | scramble's characters: `upper` (default), `lower`, `digits`, or a string of your own: `"01"` |
+| `data-pg-text-motion` | `letters`, `lines`, `stripe`, `scramble`, `type`, `appear`, `flap`, `gather` — or several: `"letters stripe"` |
+| `data-pg-text-motion-on` | `view` (default) — once, as it comes into view · `code` — from `playTextMotion()` · `hover` — scramble and flap, on the mouse |
+| `data-pg-text-motion-chars` | scramble's characters: `upper` (default), `lower`, `digits`, or a string of your own: `"01"` · flap's drum, in order |
+| `data-pg-text-motion-length` | flap: how many tiles — the text padded with blank ones |
 | `data-pg-text-motion-words` | type's words, `"websites\|virtual tours\|menus"` |
 | `data-pg-text-motion-split` | `chars`, `words`, `lines` (or several) — only split, no motion |
 
@@ -113,6 +117,54 @@ reads the words once: "websites, virtual tours, menus that move". Letters
 not typed yet take no room. The caret is `.pg-text-motion-caret`:
 `--pg-text-motion-caret-color`, `--pg-text-motion-caret-width`.
 
+### Appear
+
+```html
+<p data-pg-text-motion="appear">Every project starts with a walk through the place itself…</p>
+```
+
+For a paragraph: each letter where it stands, on the line — it only
+switches on, in 0.25s (`--pg-text-motion-fade`), 12ms after the one before
+(`--pg-text-motion-stagger`), in reading order: to the end of a line, then
+the next.
+
+### Flap
+
+```html
+<table>
+    <tr>
+        <td><span data-pg-text-motion="flap">08:45</span></td>
+        <td><span data-pg-text-motion="flap" data-pg-text-motion-length="11">AMSTERDAM</span></td>
+        <td><span class="remarks" data-pg-text-motion="flap" data-pg-text-motion-length="10">BOARDING</span></td>
+    </tr>
+</table>
+```
+
+```js
+flapText(row.querySelector(".remarks"), "FINAL CALL");
+```
+
+A departures board. Each letter is a tile; its top half folds down on the
+line through the middle and the next character's lower half comes down
+with it — round the drum, `A` to `Z`, `0` to `9`, `.:-/`, until the tile
+shows its own. Spaces are blank tiles, and `data-pg-text-motion-length`
+pads the text with them, so a column lines up whatever its word. Played,
+the tiles start blank and turn left to right; `flapText(el, text)` turns
+them to new text — only those that change, as a board does.
+
+| | Default | |
+| --- | --- | --- |
+| `--pg-text-motion-flip` | `140ms` | one turn |
+| `--pg-text-motion-flips` | `12` | at most, for a tile — it starts that far back on the drum |
+| `--pg-text-motion-stagger` | `25ms` | from one tile to the next |
+| `--pg-text-motion-tile-width`, `-height` | `0.9em`, `1.3em` | |
+| `--pg-text-motion-tile-bg`, `-color` | near black, off-white | |
+| `--pg-text-motion-tile-gap`, `-split`, `-radius` | `0.08em`, `0.035em`, `0.12em` | between tiles, between a tile's two halves, their corners |
+
+A letter not on the drum — a lowercase one, an accent — turns a few times
+and lands; write the board in capitals (`text-transform` is fine), or give
+a drum of your own: `data-pg-text-motion-chars`.
+
 ### Gather
 
 ```html
@@ -152,11 +204,11 @@ On the element, or on any parent:
 | Property | Default | |
 | --- | --- | --- |
 | `--pg-text-motion-delay` | `0ms` | before the first piece moves |
-| `--pg-text-motion-stagger` | `20ms` · `60ms` type | between one piece and the next |
+| `--pg-text-motion-stagger` | `20ms` · `60ms` type · `12ms` appear · `25ms` flap | between one piece and the next |
 | `--pg-text-motion-duration` | `1.29s` letters, `1.4s` lines, `0.8s` scramble, `0.45s` gather | |
-| `--pg-text-motion-ease` | the spring · an ease-out | letters, lines |
+| `--pg-text-motion-ease` | the spring · an ease-out | letters · lines |
 | `--pg-text-motion-distance` | `150px` | how far right a letter starts |
-| `--pg-text-motion-fade` | `0.4s` | a letter's fade in |
+| `--pg-text-motion-fade` | `0.4s` · `0.25s` appear | a letter's fade in |
 | `--pg-text-motion-stripe-1`, `-2`, `-3` | yellow, turquoise, purple | the stripes |
 | `--pg-text-motion-stripe-raise` | `0.5ex` | their middle, above the baseline — the middle of the lowercase letters, in any font |
 | `--pg-text-motion-stripe-height` | `0.115em` | how thick |
@@ -190,12 +242,13 @@ Poppr's:
 initTextMotion(): () => void
 playTextMotion(target: Element | string): void
 resetTextMotion(target: Element | string): void
+flapText(target: Element | string, text: string): void
 splitText(target: Element | string, options?: SplitOptions): Split
 ```
 
 **`playTextMotion(target)`** plays every marked element in `target` (or
 `target` itself) — played already, it plays again: a scramble shuffles
-again, a typewriter starts over. **`resetTextMotion`** hides them at once,
+again, a typewriter starts over, a board turns from blank. **`resetTextMotion`** hides them at once,
 ready to play. A menu:
 
 ```js
@@ -260,7 +313,8 @@ a new element.
 The pieces are `aria-hidden`, and a visually hidden copy of the text
 stands beside them — a screen reader reads "Custom virtual tours", not
 "C, u, s, t…". An element with links or buttons inside keeps them as they
-are: its pieces are not hidden, and no copy is added.
+are: its pieces are not hidden, and no copy is added. A board's copy
+follows `flapText()` — the new text, not its tiles.
 
 ## Before the script, and reduced motion
 
@@ -269,8 +323,9 @@ Elements that will move are hidden from the first frame
 should the script never run, they show after 3 seconds. Under
 `prefers-reduced-motion: reduce` nothing is hidden and nothing moves — the
 text is simply there; the stripe appears without its sweep. A scramble does
-not shuffle, a typewriter shows its first word whole, without a caret, and
-a logo does not gather.
+not shuffle, a typewriter shows its first word whole, without a caret, a
+board's tiles show their letters without turning, and a logo does not
+gather.
 
 An element above the screen when the page opens — a reload low down — is
 shown at once, not left waiting for you to scroll back up to it.
@@ -337,8 +392,9 @@ text-motion.
 ## Examples
 
 - [`examples/static`](examples/static/index.html) — letters, lines, the
-  stripe, scramble, type, a logo that gathers as you scroll, only split, a
-  full-screen menu as Poppr's.
+  stripe, scramble, type, a departures board, a paragraph that appears, a
+  logo that gathers as you scroll, only split, a full-screen menu as
+  Poppr's.
 - [`examples/gsap`](examples/gsap/index.html) — `splitText()` with GSAP
   tweens and ScrollTrigger, ScrambleText, TextPlugin.
 

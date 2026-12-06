@@ -7,7 +7,7 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>text-motion — example</title>
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.2/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.0/index.css" />
         <!-- Only takes effect with ?lenis: it styles html.lenis. -->
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.css" />
         <style>
@@ -275,6 +275,59 @@
                 transition:
                     opacity 0.22s 0.2s,
                     scale 0.5s var(--pg-text-motion-spring) 0.2s;
+            }
+
+            /* The departures board. */
+            .board-wrap {
+                margin-top: 1rem;
+                overflow-x: auto;
+                border-radius: 0.9rem;
+                background: #0d0d0f;
+                padding: 1.25rem;
+                color: #f4f1e8;
+            }
+            .board {
+                border-collapse: separate;
+                border-spacing: 0.9rem 0.45rem;
+                margin: -0.45rem -0.9rem;
+                font:
+                    700 clamp(0.95rem, 1.9vw, 1.35rem) / 1 ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    monospace;
+                text-transform: uppercase;
+                --pg-text-motion-tile-bg: #232327;
+            }
+            .board caption {
+                text-align: left;
+                padding: 0 0.9rem 0.6rem;
+                font-size: 1.5em;
+                --pg-text-motion-tile-color: #ffd074;
+            }
+            .board th {
+                text-align: left;
+                font-size: 0.6em;
+                letter-spacing: 0.15em;
+                color: #8c8c94;
+                font-weight: 700;
+            }
+            .board td {
+                white-space: nowrap;
+            }
+            .board .remarks {
+                --pg-text-motion-tile-color: #22d3b8;
+            }
+            .board .remarks[data-late] {
+                --pg-text-motion-tile-color: #ff8a5c;
+            }
+
+            /* A paragraph, letter after letter. */
+            .appear {
+                margin-top: 1rem;
+                max-width: 44rem;
+                font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+                line-height: 1.45;
+                color: var(--fg);
             }
 
             .spacer {
@@ -546,6 +599,92 @@
             </section>
 
             <section>
+                <h2>Flap — a departures board</h2>
+                <p>
+                    <code>data-pg-text-motion="flap"</code> — each letter a tile whose top half folds down, round the
+                    drum, until it shows its own; spaces are blank tiles, and
+                    <code>data-pg-text-motion-length</code> pads a column so it lines up. Every few seconds a row's
+                    remarks change, from code: <code>flapText(cell, "BOARDING")</code> — only the tiles that change
+                    turn. Mouse over “Departures”: <code>data-pg-text-motion-on="hover"</code>.
+                </p>
+                <div class="board-wrap">
+                    <table class="board">
+                        <caption>
+                            <span data-pg-text-motion="flap" data-pg-text-motion-on="hover">DEPARTURES</span>
+                        </caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Time</th>
+                                <th scope="col">Destination</th>
+                                <th scope="col">Flight</th>
+                                <th scope="col">Gate</th>
+                                <th scope="col">Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody id="departures">
+                            <tr>
+                                <td><span data-pg-text-motion="flap">08:45</span></td>
+                                <td><span data-pg-text-motion="flap" data-pg-text-motion-length="11">AMSTERDAM</span></td>
+                                <td><span data-pg-text-motion="flap">PG1958</span></td>
+                                <td><span data-pg-text-motion="flap">B12</span></td>
+                                <td><span class="remarks" data-pg-text-motion="flap" data-pg-text-motion-length="10">BOARDING</span></td>
+                            </tr>
+                            <tr>
+                                <td><span data-pg-text-motion="flap">09:10</span></td>
+                                <td><span data-pg-text-motion="flap" data-pg-text-motion-length="11">LONDON</span></td>
+                                <td><span data-pg-text-motion="flap">PG0677</span></td>
+                                <td><span data-pg-text-motion="flap">A04</span></td>
+                                <td><span class="remarks" data-pg-text-motion="flap" data-pg-text-motion-length="10">GATE OPEN</span></td>
+                            </tr>
+                            <tr>
+                                <td><span data-pg-text-motion="flap">09:35</span></td>
+                                <td><span data-pg-text-motion="flap" data-pg-text-motion-length="11">NEW YORK</span></td>
+                                <td><span data-pg-text-motion="flap">PG0001</span></td>
+                                <td><span data-pg-text-motion="flap">F07</span></td>
+                                <td><span class="remarks" data-pg-text-motion="flap" data-pg-text-motion-length="10" data-late>DELAYED</span></td>
+                            </tr>
+                            <tr>
+                                <td><span data-pg-text-motion="flap">10:05</span></td>
+                                <td><span data-pg-text-motion="flap" data-pg-text-motion-length="11">TOKYO</span></td>
+                                <td><span data-pg-text-motion="flap">PG0218</span></td>
+                                <td><span data-pg-text-motion="flap">C21</span></td>
+                                <td><span class="remarks" data-pg-text-motion="flap" data-pg-text-motion-length="10">FINAL CALL</span></td>
+                            </tr>
+                            <tr>
+                                <td><span data-pg-text-motion="flap">10:20</span></td>
+                                <td><span data-pg-text-motion="flap" data-pg-text-motion-length="11">BARCELONA</span></td>
+                                <td><span data-pg-text-motion="flap">PG7843</span></td>
+                                <td><span data-pg-text-motion="flap">B03</span></td>
+                                <td><span class="remarks" data-pg-text-motion="flap" data-pg-text-motion-length="10">DEPARTED</span></td>
+                            </tr>
+                            <tr>
+                                <td><span data-pg-text-motion="flap">10:50</span></td>
+                                <td><span data-pg-text-motion="flap" data-pg-text-motion-length="11">DUBAI</span></td>
+                                <td><span data-pg-text-motion="flap">PG0124</span></td>
+                                <td><span data-pg-text-motion="flap">E11</span></td>
+                                <td><span class="remarks" data-pg-text-motion="flap" data-pg-text-motion-length="10">ON TIME</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="row"><button type="button" data-replay="#departures">Play again</button></div>
+            </section>
+
+            <section>
+                <h2>Appear — a paragraph</h2>
+                <p>
+                    <code>data-pg-text-motion="appear"</code> — each letter where it stands, on the line: it switches on,
+                    12ms after the one before, in reading order — a line, then the next.
+                </p>
+                <p class="appear" id="appear" data-pg-text-motion="appear">
+                    Every project starts with a walk through the place itself — the light at nine in the morning, the
+                    sound of the lobby, the way people find the stairs. We photograph it, we build it again in the
+                    browser, and we keep going until opening the page feels like opening the door.
+                </p>
+                <div class="row"><button type="button" data-replay="#appear">Play again</button></div>
+            </section>
+
+            <section>
                 <h2>Gather</h2>
                 <p>
                     <code>data-pg-text-motion="gather"</code> — the logo at the top left, as Poppr's: scroll, and its
@@ -617,8 +756,9 @@
             import {
                 initTextMotion,
                 playTextMotion,
+                flapText,
                 resetTextMotion,
-            } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.2/dist/index.js";
+            } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.0/dist/index.js";
 
             const query = new URLSearchParams(location.search);
 
@@ -638,6 +778,29 @@
             document.querySelectorAll("[data-replay]").forEach((b) =>
                 b.addEventListener("click", () => playTextMotion(b.dataset.replay)),
             );
+
+            // The board: every few seconds a flight moves on — its remarks
+            // turned, as a board does.
+            // A flight's day: on time, gate open, boarding, final call,
+            // departed — and the board's next flight on time again. A delay
+            // ends with the gate opening.
+            const next = {
+                "ON TIME": "GATE OPEN",
+                "GATE OPEN": "BOARDING",
+                BOARDING: "FINAL CALL",
+                "FINAL CALL": "DEPARTED",
+                DEPARTED: "ON TIME",
+                DELAYED: "GATE OPEN",
+            };
+            const remarks = [...document.querySelectorAll("#departures .remarks")];
+            const status = remarks.map((r) => r.querySelector(".pg-text-motion-sr").textContent);
+            let turn = 0;
+            setInterval(() => {
+                const k = turn++ % remarks.length;
+                status[k] = next[status[k]] || "ON TIME";
+                remarks[k].toggleAttribute("data-late", status[k] === "DELAYED");
+                flapText(remarks[k], status[k]);
+            }, 3500);
 
             // The menu: the items played as it opens, hidden again once it
             // has faded out.

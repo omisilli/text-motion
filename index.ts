@@ -12,12 +12,16 @@
  *                                                    a typewriter, word after word
  *   <a data-pg-text-motion="gather">poppr</a>        while the page scrolls, the
  *                                                    letters tilt, gather and fade
+ *   <p data-pg-text-motion="appear">…</p>            a paragraph, letter after letter
+ *   <span data-pg-text-motion="flap">AMSTERDAM</span>
+ *                                                    a departures board's tiles
  *   <h2 data-pg-text-motion-split="chars">…</h2>     only split: the motion is yours
  *
  *   initTextMotion()            once, for the page: splits, watches — and
  *                               finds elements added later (React)
  *   playTextMotion(menu)        plays every marked element in it
  *   resetTextMotion(menu)       hides them again, ready to play
+ *   flapText(el, "BOARDING")    a board's tiles turned to new text
  *   splitText(el, { type })     the pieces, for your own CSS or GSAP
  *
  * The motion is CSS (index.css): each piece carries its index —
@@ -60,6 +64,7 @@ const STATE = "data-pg-text-motion-state";
 const CHARS_ATTR = "data-pg-text-motion-chars";
 const WORDS_ATTR = "data-pg-text-motion-words";
 const SCROLLING = "data-pg-text-motion-scrolling";
+const LENGTH_ATTR = "data-pg-text-motion-length";
 const P = "pg-text-motion";
 const C = {
     sr: `${P}-sr`,
@@ -76,6 +81,8 @@ const C = {
     wordOff: `${P}-word-off`,
     caret: `${P}-caret`,
     caretBusy: `${P}-caret-busy`,
+    board: `${P}-board`,
+    tile: `${P}-tile`,
 };
 /* An element with these inside keeps them working: its pieces are not
    hidden from screen readers and no copy is read in their place. */
@@ -614,17 +621,231 @@ function onScroll(): void {
     }, 150);
 }
 
-/* Scramble on hover: the mouse over it — or over the link or button it is
-   in — or keyboard focus. */
+/* Flap — a departures board: each letter a tile, its top half folding
+   down, one character after another round the drum until it shows its own.
+   Spaces are blank tiles; data-pg-text-motion-length pads the text with
+   them, so the columns line up. */
+const DRUM = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:-/";
+
+type Flap = {
+    el: HTMLElement;
+    orig: string;
+    tiles: { box: HTMLElement; top: HTMLElement; bottom: HTMLElement; front: HTMLElement; back: HTMLElement }[];
+    shown: string[];
+    sr: HTMLElement;
+    text: string;
+    timers: number[];
+    anims: Animation[];
+};
+const flaps = new Map<HTMLElement, Flap>();
+/* The turn each tile is in, if any. */
+const turning = new WeakMap<HTMLElement, Animation[]>();
+
+function flapDrum(el: Element): string[] {
+    return graphemes(el.getAttribute(CHARS_ATTR) || DRUM);
+}
+
+/* The text as tiles: padded to the length asked, never cut. */
+function flapGlyphs(el: Element, text: string): string[] {
+    const g = graphemes(text.replace(/\s+/g, " ").trim());
+    const length = parseInt(el.getAttribute(LENGTH_ATTR) || "", 10) || 0;
+    while (g.length < length) g.push(" ");
+    return g;
+}
+
+function flapSetUp(el: HTMLElement): Flap {
+    const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+    const board = span(C.board);
+    board.setAttribute("aria-hidden", "true");
+    const sr = span(C.sr);
+    sr.textContent = text;
+    const f: Flap = { el, orig: el.innerHTML, tiles: [], shown: [], sr, text, timers: [], anims: [] };
+    flapGlyphs(el, text).forEach((g, i) => {
+        const box = span(C.tile);
+        box.style.setProperty("--pg-text-motion-i", String(i));
+        const half = (name: string) => {
+            const h = span(`${C.tile}-${name}`);
+            h.textContent = g;
+            box.append(h);
+            return h;
+        };
+        // Two halves that stay, and the flap — front and back — that turns.
+        f.tiles.push({ box, top: half("top"), bottom: half("bottom"), front: half("front"), back: half("back") });
+        f.shown.push(g);
+    });
+    board.append(...f.tiles.map((t) => t.box));
+    el.replaceChildren(board, sr);
+    flaps.set(el, f);
+    return f;
+}
+
+function flapSet(t: Flap["tiles"][number], g: string): void {
+    t.top.textContent = t.bottom.textContent = t.front.textContent = t.back.textContent = g;
+}
+
+function flapStop(f: Flap): void {
+    f.timers.forEach(clearTimeout);
+    f.timers = [];
+    // Turns cut short: every tile shows, whole, what it has turned to.
+    f.anims.forEach((a) => a.cancel());
+    f.anims = [];
+    f.tiles.forEach((t, i) => {
+        turning.delete(t.box);
+        flapSet(t, f.shown[i]);
+    });
+}
+
+/* Every tile blank — waiting to play. */
+function flapBlank(f: Flap): void {
+    flapStop(f);
+    f.tiles.forEach((t, i) => {
+        flapSet(t, " ");
+        f.shown[i] = " ";
+    });
+}
+
+/* The tiles turned to show text: each from what it shows, round the drum,
+   at most --pg-text-motion-flips turns (12); left to right,
+   --pg-text-motion-stagger apart (25ms), each turn --pg-text-motion-flip
+   (140ms) — so the tiles stop one by one, each when it gets there. Tiles that show their letter already stay still. */
+function flapTo(f: Flap, text: string, again = false): void {
+    flapStop(f);
+    const { el } = f;
+    f.text = text.replace(/\s+/g, " ").trim();
+    f.sr.textContent = f.text;
+    const want = flapGlyphs(el, text);
+    // More letters than tiles: tiles for them.
+    while (f.tiles.length < want.length) {
+        const box = span(C.tile);
+        box.style.setProperty("--pg-text-motion-i", String(f.tiles.length));
+        const half = (name: string) => {
+            const h = span(`${C.tile}-${name}`);
+            h.textContent = " ";
+            box.append(h);
+            return h;
+        };
+        f.tiles.push({ box, top: half("top"), bottom: half("bottom"), front: half("front"), back: half("back") });
+        f.shown.push(" ");
+        el.querySelector(`.${C.board}`)?.append(box);
+    }
+    const drum = flapDrum(el);
+    const turn = time(el, "--pg-text-motion-flip", 140);
+    const stagger = time(el, "--pg-text-motion-stagger", 25);
+    const delay = time(el, "--pg-text-motion-delay", 0);
+    const most = parseInt(getComputedStyle(el).getPropertyValue("--pg-text-motion-flips"), 10) || 12;
+    f.tiles.forEach((t, i) => {
+        const to = want[i] ?? " ";
+        if (still()) {
+            flapSet(t, to);
+            f.shown[i] = to;
+            return;
+        }
+        // The characters it passes on the way: round the drum, from where it is.
+        const path: string[] = [];
+        const at = drum.indexOf(f.shown[i].toUpperCase());
+        const end = drum.indexOf(to.toUpperCase());
+        if (end < 0) {
+            // Not on the drum (a lowercase letter, an accent): a few turns, then it.
+            for (let k = 0; k < Math.min(most - 1, 5); k++) path.push(drum[(Math.max(at, 0) + k + 1) % drum.length]);
+        } else if (at !== end || again) {
+            let steps = (end - Math.max(at, 0) + drum.length) % drum.length || (again ? drum.length : 0);
+            steps = Math.min(steps, most);
+            for (let k = steps - 1; k > 0; k--) path.push(drum[(end - k + drum.length) % drum.length]);
+        }
+        if (!path.length && f.shown[i] === to) return;
+        path.push(to);
+        path.forEach((g, k) => {
+            const id = window.setTimeout(() => {
+                f.timers = f.timers.filter((x) => x !== id);
+                flapTurn(f, i, g, turn);
+            }, delay + i * stagger + k * turn);
+            f.timers.push(id);
+        });
+    });
+}
+
+/* One turn of one tile: the top half of what it shows folds down, and the
+   bottom half of the next comes down with it. */
+function flapTurn(f: Flap, i: number, g: string, turn: number): void {
+    const t = f.tiles[i];
+    // A turn still running on this tile: dropped, so they never pile up —
+    // the halves are set afresh below.
+    const running = turning.get(t.box);
+    if (running) {
+        running.forEach((a) => a.cancel());
+        f.anims = f.anims.filter((a) => !running.includes(a));
+    }
+    const was = f.shown[i];
+    f.shown[i] = g;
+    t.top.textContent = g;
+    t.back.textContent = g;
+    t.front.textContent = was;
+    t.bottom.textContent = was;
+    const half = turn / 2;
+    // The flap darkens as it turns from the light, and lightens as it lands.
+    const front = t.front.animate(
+        [
+            { transform: "rotateX(0deg)", filter: "brightness(1)" },
+            { transform: "rotateX(-90deg)", filter: "brightness(0.4)" },
+        ],
+        {
+            duration: half,
+            easing: "ease-in",
+            fill: "forwards",
+        },
+    );
+    const back = t.back.animate(
+        [
+            { transform: "rotateX(90deg)", filter: "brightness(0.4)" },
+            { transform: "rotateX(0deg)", filter: "brightness(1)" },
+        ],
+        {
+            duration: half,
+            delay: half,
+            easing: "ease-out",
+            fill: "both",
+        },
+    );
+    f.anims.push(front, back);
+    turning.set(t.box, [front, back]);
+    back.addEventListener("finish", () => {
+        turning.delete(t.box);
+        t.bottom.textContent = g;
+        t.front.textContent = g;
+        front.cancel();
+        back.cancel();
+        f.anims = f.anims.filter((a) => a !== front && a !== back);
+    });
+}
+
+/* A board's text changed, as a board does — only the tiles that change
+   turn. A status: flapText(row.querySelector(".status"), "BOARDING"). */
+export function flapText(target: Element | string, text: string): void {
+    targets(target).forEach((el) => {
+        const f = flaps.get(el);
+        if (!f) return;
+        el.setAttribute(STATE, "in");
+        flapTo(f, text);
+    });
+}
+
+/* On hover — a scramble, a board that turns again: the mouse over it — or
+   over the link or button it is in — or keyboard focus. */
 const hovers = new Map<HTMLElement, () => void>();
 
 function hookHover(el: HTMLElement): void {
     const host = (el.closest("a, button") as HTMLElement | null) ?? el;
+    const run = () => {
+        const f = flaps.get(el);
+        if (f) {
+            if (!f.timers.length) flapTo(f, f.text, true);
+        } else if (!scrambles.has(el)) scramble(el);
+    };
     const enter = (e: PointerEvent) => {
-        if (e.pointerType === "mouse" && !scrambles.has(el)) scramble(el);
+        if (e.pointerType === "mouse") run();
     };
     const focus = () => {
-        if (host.matches(":focus-visible")) scramble(el);
+        if (host.matches(":focus-visible")) run();
     };
     host.addEventListener("pointerenter", enter);
     host.addEventListener("focus", focus);
@@ -640,6 +861,12 @@ function play(el: HTMLElement): void {
     const fx = effects(el);
     if (fx.has("scramble")) scramble(el);
     if (fx.has("type")) typeIn(el);
+    const f = flaps.get(el);
+    if (f) {
+        // From blank tiles, as a board switched on.
+        if (!still()) flapBlank(f);
+        flapTo(f, f.text);
+    }
 }
 
 /* Plays every marked element in target (or target itself): from hidden,
@@ -661,6 +888,8 @@ export function resetTextMotion(target: Element | string): void {
         el.setAttribute(STATE, "ready");
         scrambles.get(el)?.();
         if (effects(el).has("type")) typeReady(el);
+        const f = flaps.get(el);
+        if (f) flapBlank(f);
     });
 }
 
@@ -681,16 +910,22 @@ function setUp(el: HTMLElement): void {
     let type = asked || "";
     if (!asked) {
         const t: string[] = [];
-        if (["letters", "stripe", "scramble", "type", "gather"].some((f) => fx.has(f))) t.push("chars");
+        if (["letters", "stripe", "scramble", "type", "gather", "appear"].some((f) => fx.has(f))) t.push("chars");
         if (fx.has("lines")) t.push("lines");
         type = t.join(",") || "chars";
     }
-    makeSplit(el, { type, stripe: fx.has("stripe") });
-    if (fx.has("scramble") && hover) hookHover(el);
-    const moves = fx.has("letters") || fx.has("lines") || fx.has("type") || (fx.has("scramble") && !hover);
+    // A board is tiles, not letters among the words: its own.
+    if (fx.has("flap")) flapSetUp(el);
+    else makeSplit(el, { type, stripe: fx.has("stripe") });
+    if ((fx.has("scramble") || fx.has("flap")) && hover) hookHover(el);
+    const moves =
+        ["letters", "lines", "type", "appear"].some((f) => fx.has(f)) ||
+        ((fx.has("scramble") || fx.has("flap")) && !hover);
     if (!moves) return;
     el.setAttribute(STATE, "ready");
     if (fx.has("type")) typeReady(el);
+    const f = flaps.get(el);
+    if (f && !still()) flapBlank(f);
     if (on === "view") {
         if (viewer) viewer.observe(el);
         else play(el);
@@ -704,6 +939,12 @@ function tearDown(el: HTMLElement): void {
     typers.get(el)?.();
     hovers.get(el)?.();
     gatherStop(el);
+    const f = flaps.get(el);
+    if (f) {
+        flapStop(f);
+        el.innerHTML = f.orig;
+        flaps.delete(el);
+    }
     handles.get(el)?.split.revert();
     el.removeAttribute(STATE);
 }

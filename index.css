@@ -19,6 +19,8 @@
  *   scramble   --pg-text-motion-duration 0.8s, --pg-text-motion-delay
  *   type       --pg-text-motion-stagger 60ms a letter, --pg-text-motion-hold
  *              1.4s a word, --pg-text-motion-delay
+ *   flap       --pg-text-motion-flip 140ms a turn, --pg-text-motion-flips 12
+ *              at most, --pg-text-motion-stagger 25ms a tile, -delay
  *   gather     --pg-text-motion-duration 0.45s, --pg-text-motion-gather
  *              how far to the middle (1: all the way), --pg-text-motion-tilt 12deg
  *
@@ -123,7 +125,8 @@
                 [data-pg-text-motion~="letters"],
                 [data-pg-text-motion~="lines"],
                 [data-pg-text-motion~="type"],
-                [data-pg-text-motion~="scramble"]:not([data-pg-text-motion-on="hover"])
+                [data-pg-text-motion~="appear"],
+                :is([data-pg-text-motion~="scramble"], [data-pg-text-motion~="flap"]):not([data-pg-text-motion-on="hover"])
             ):not([data-pg-text-motion-state]) {
             visibility: hidden;
             animation: pg-text-motion-show 0s 3s forwards;
@@ -150,6 +153,16 @@
         opacity: 0;
     }
 
+    /* Appear: a paragraph, letter after letter in reading order — each
+       where it stands, on the line: it only switches on. */
+    [data-pg-text-motion~="appear"][data-pg-text-motion-state="ready"] .pg-text-motion-char {
+        opacity: 0;
+    }
+    [data-pg-text-motion~="appear"][data-pg-text-motion-state="in"] .pg-text-motion-char {
+        transition: opacity var(--pg-text-motion-fade, 0.25s) ease-out
+            calc(var(--pg-text-motion-delay, 0ms) + var(--pg-text-motion-i, 0) * var(--pg-text-motion-stagger, 12ms));
+    }
+
     /* Lines: up from below, through the mask. */
     [data-pg-text-motion~="lines"][data-pg-text-motion-state="ready"] .pg-text-motion-line-inner {
         translate: 0 115%;
@@ -159,6 +172,55 @@
             var(--pg-text-motion-ease, cubic-bezier(0.19, 1, 0.22, 1))
             calc(var(--pg-text-motion-delay, 0ms) + var(--pg-text-motion-l, 0) * var(--pg-text-motion-stagger, 20ms));
     }
+}
+
+/* --- Flap: a departures board's tiles ---
+   Each tile is two cards, one above the other with a gap between: a top
+   half and a bottom half that stay, and the flap — its front the top half
+   of what was shown, its back the bottom half of what comes — turning on
+   the line between them. */
+.pg-text-motion-board {
+    display: inline-flex;
+    gap: var(--pg-text-motion-tile-gap, 0.08em);
+    vertical-align: middle;
+}
+.pg-text-motion-tile {
+    --pg-text-motion-tile-cut: calc(50% + var(--pg-text-motion-tile-split, 0.035em) / 2);
+    --pg-text-motion-tile-round: var(--pg-text-motion-tile-radius, 0.12em);
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: var(--pg-text-motion-tile-width, 0.9em);
+    height: var(--pg-text-motion-tile-height, 1.3em);
+    perspective: 2.5em;
+    color: var(--pg-text-motion-tile-color, #f4f1e8);
+}
+.pg-text-motion-tile > span {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    line-height: 1;
+    white-space: pre;
+    background-color: var(--pg-text-motion-tile-bg, #232327);
+    backface-visibility: hidden;
+    transform-origin: 50% 50%;
+}
+/* Each half its own card, rounded, the gap between them the board behind. */
+.pg-text-motion-tile-top,
+.pg-text-motion-tile-front {
+    clip-path: inset(0 0 var(--pg-text-motion-tile-cut) 0 round var(--pg-text-motion-tile-round));
+    background-image: linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02));
+}
+.pg-text-motion-tile-bottom,
+.pg-text-motion-tile-back {
+    clip-path: inset(var(--pg-text-motion-tile-cut) 0 0 0 round var(--pg-text-motion-tile-round));
+    background-image: linear-gradient(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.3));
+}
+/* The flaps above the halves that stay. */
+.pg-text-motion-tile-front,
+.pg-text-motion-tile-back {
+    z-index: 1;
 }
 
 /* --- Type: letters not typed yet take no room; the caret blinks --- */
