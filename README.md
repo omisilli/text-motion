@@ -8,6 +8,12 @@ read aloud once, played in as it comes into view or from code:
 - **Lines** — each rises from a mask.
 - **A stripe** — on hover, three stripes run through the letters, over one
   and under the next (Poppr's menu).
+- **Scramble** — the letters shuffle through random characters and settle,
+  on hover or as they come into view.
+- **Type** — a typewriter behind a blinking caret; given words, each typed,
+  held, erased, and the next.
+- **Gather** — a logo as Poppr's: while the page scrolls its letters tilt,
+  gather into the middle and fade; as it stops, back.
 - **Only split** — the pieces, each with its index, for your own CSS or
   for GSAP.
 
@@ -20,14 +26,14 @@ npm install @plusguard/text-motion
 ## Quick start
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.0.0/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.0/index.css" />
 
 <h1 data-pg-text-motion="letters">Custom virtual tours</h1>
 <p data-pg-text-motion="lines">A long paragraph, line by line…</p>
 <a href="/work" data-pg-text-motion="stripe">work</a>
 
 <script type="module">
-    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.0.0/dist/index.js";
+    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.0/dist/index.js";
     initTextMotion();
 </script>
 ```
@@ -40,8 +46,10 @@ found and split too.
 
 | Attribute | |
 | --- | --- |
-| `data-pg-text-motion` | `letters`, `lines`, `stripe` — or several: `"letters stripe"` |
-| `data-pg-text-motion-on` | `view` (default) — once, as it comes into view · `code` — from `playTextMotion()` |
+| `data-pg-text-motion` | `letters`, `lines`, `stripe`, `scramble`, `type`, `gather` — or several: `"letters stripe"` |
+| `data-pg-text-motion-on` | `view` (default) — once, as it comes into view · `code` — from `playTextMotion()` · `hover` — scramble, on the mouse |
+| `data-pg-text-motion-chars` | scramble's characters: `upper` (default), `lower`, `digits`, or a string of your own: `"01"` |
+| `data-pg-text-motion-words` | type's words, `"websites\|virtual tours\|menus"` |
 | `data-pg-text-motion-split` | `chars`, `words`, `lines` (or several) — only split, no motion |
 
 Set by the package:
@@ -50,6 +58,7 @@ Set by the package:
 | --- | --- |
 | `data-pg-text-motion-state` | `ready` (hidden, waiting) · `in` (played) |
 | `data-pg-text-motion-mask` | its lines are in a mask |
+| `data-pg-text-motion-scrolling` | on `<html>`, while the page scrolls |
 
 ### Letters
 
@@ -74,6 +83,67 @@ so does keyboard focus. For a single line: a menu item, a button.
 
 Hover only on devices with a mouse (`@media (hover: hover)`).
 
+### Scramble
+
+```html
+<a href="/work" data-pg-text-motion="scramble" data-pg-text-motion-on="hover">work</a>
+<p data-pg-text-motion="scramble" data-pg-text-motion-chars="01">ACCESS GRANTED</p>
+```
+
+Every letter shuffles through random characters for a third of the time,
+then they settle from left to right — 0.8s in all
+(`--pg-text-motion-duration`). Each letter keeps its own width meanwhile, so
+the word does not jitter. On hover, it runs as the mouse comes over it — or
+over the link or button it is in — and on keyboard focus; a touch does not
+start it. With the stripe as well: `"scramble stripe"`.
+
+### Type
+
+```html
+<p>We build <span data-pg-text-motion="type"
+    data-pg-text-motion-words="websites|virtual tours|menus that move">websites</span></p>
+```
+
+A letter every 60ms (`--pg-text-motion-stagger`) behind a caret that blinks
+while it waits. With words, each is typed, held for 1.4s
+(`--pg-text-motion-hold`), erased at twice the speed, and the next — round
+and round. Without, the element's own text is typed once. A screen reader
+reads the words once: "websites, virtual tours, menus that move". Letters
+not typed yet take no room. The caret is `.pg-text-motion-caret`:
+`--pg-text-motion-caret-color`, `--pg-text-motion-caret-width`.
+
+### Gather
+
+```html
+<a href="/" class="logo" aria-label="atlas — home">
+    <span data-pg-text-motion="gather">atlas</span>
+    <span class="pg-imageGroup logo-icon" aria-hidden="true"><svg>…</svg></span>
+</a>
+```
+
+```css
+.logo-icon {
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+html[data-pg-text-motion-scrolling] .logo-icon {
+    opacity: 1;
+    transition: opacity 0.22s 0.2s;
+}
+```
+
+As the page starts to scroll, the letters tilt out (±12°,
+`--pg-text-motion-tilt`) and step away from the middle; then they gather on
+it and fade, in 0.45s (`--pg-text-motion-duration`). As the page stops — no
+scroll for 150ms — they come back the same way, from wherever they had
+got to. `--pg-text-motion-gather` is how far: `1` all the way to the middle,
+`0.5` half.
+
+While the page scrolls the package marks it,
+`<html data-pg-text-motion-scrolling>` — the icon that takes the letters'
+place above is the page's own CSS on that. It is the window's own scroll
+events: Lenis or not, the same.
+
 ## Tuning — custom properties
 
 On the element, or on any parent:
@@ -81,14 +151,18 @@ On the element, or on any parent:
 | Property | Default | |
 | --- | --- | --- |
 | `--pg-text-motion-delay` | `0ms` | before the first piece moves |
-| `--pg-text-motion-stagger` | `20ms` | between one piece and the next |
-| `--pg-text-motion-duration` | `1.29s` letters, `1.4s` lines | |
-| `--pg-text-motion-ease` | the spring · an ease-out | |
+| `--pg-text-motion-stagger` | `20ms` · `60ms` type | between one piece and the next |
+| `--pg-text-motion-duration` | `1.29s` letters, `1.4s` lines, `0.8s` scramble, `0.45s` gather | |
+| `--pg-text-motion-ease` | the spring · an ease-out | letters, lines |
 | `--pg-text-motion-distance` | `150px` | how far right a letter starts |
 | `--pg-text-motion-fade` | `0.4s` | a letter's fade in |
 | `--pg-text-motion-stripe-1`, `-2`, `-3` | yellow, turquoise, purple | the stripes |
 | `--pg-text-motion-stripe-raise` | `0.5ex` | their middle, above the baseline — the middle of the lowercase letters, in any font |
 | `--pg-text-motion-stripe-height` | `0.115em` | how thick |
+| `--pg-text-motion-hold` | `1.4s` | type: how long a word stays |
+| `--pg-text-motion-caret-color`, `-width` | the text's, `0.06em` | type: the caret |
+| `--pg-text-motion-gather` | `1` | gather: how far to the middle |
+| `--pg-text-motion-tilt` | `12deg` | gather: how far the outer letters tilt |
 
 `--pg-text-motion-spring` is the spring as a CSS easing (`linear()`), for
 anything else of yours that should bounce the same way:
@@ -119,8 +193,9 @@ splitText(target: Element | string, options?: SplitOptions): Split
 ```
 
 **`playTextMotion(target)`** plays every marked element in `target` (or
-`target` itself) — played already, it plays again. **`resetTextMotion`**
-hides them at once, ready to play. A menu:
+`target` itself) — played already, it plays again: a scramble shuffles
+again, a typewriter starts over. **`resetTextMotion`** hides them at once,
+ready to play. A menu:
 
 ```js
 openButton.addEventListener("click", () => {
@@ -192,7 +267,9 @@ Elements that will move are hidden from the first frame
 (`@media (scripting: enabled)`), so nothing is seen and then taken away;
 should the script never run, they show after 3 seconds. Under
 `prefers-reduced-motion: reduce` nothing is hidden and nothing moves — the
-text is simply there; the stripe appears without its sweep.
+text is simply there; the stripe appears without its sweep. A scramble does
+not shuffle, a typewriter shows its first word whole, without a caret, and
+a logo does not gather.
 
 An element above the screen when the page opens — a reload low down — is
 shown at once, not left waiting for you to scroll back up to it.
@@ -200,7 +277,8 @@ shown at once, not left waiting for you to scroll back up to it.
 ## Lenis
 
 Nothing to connect: the package sees elements come into view through an
-IntersectionObserver, whatever scrolls the page. Both examples run with and
+IntersectionObserver, and the page scroll through the window's scroll
+events — whatever scrolls the page. Both examples run with and
 without Lenis — the switch at the top of each.
 
 ## With GSAP
@@ -250,13 +328,16 @@ GSAP has text tools of its own — free for everyone since 2025:
 - **TextPlugin** — writes text a letter (or a word) at a time: a typewriter.
 
 ScrambleText and TextPlugin rewrite the text themselves — no splitting.
+text-motion has both without GSAP — `scramble` and `type` — read aloud once,
+each scrambled letter keeping its width.
 [`examples/gsap`](examples/gsap/index.html) shows all of them beside
 text-motion.
 
 ## Examples
 
 - [`examples/static`](examples/static/index.html) — letters, lines, the
-  stripe, only split, a full-screen menu as Poppr's.
+  stripe, scramble, type, a logo that gathers as you scroll, only split, a
+  full-screen menu as Poppr's.
 - [`examples/gsap`](examples/gsap/index.html) — `splitText()` with GSAP
   tweens and ScrollTrigger, ScrambleText, TextPlugin.
 
@@ -264,5 +345,5 @@ Each opens by double-clicking, with or without Lenis.
 
 ## License
 
-MIT. The letters, the lines and the stripe follow poppr.be's menu and
-titles.
+MIT. The letters, the lines, the stripe and the gathering logo follow
+poppr.be's menu, titles and logo.

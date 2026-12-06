@@ -7,7 +7,7 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>text-motion — with GSAP</title>
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.0.0/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.0/index.css" />
         <!-- Only takes effect with ?lenis: it styles html.lenis. -->
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.css" />
         <style>
@@ -159,6 +159,10 @@
             .codes a {
                 text-decoration: none;
             }
+            .note {
+                margin-top: 1rem;
+                font-size: 0.875rem;
+            }
             .typed {
                 margin-top: 1rem;
                 font-size: clamp(1.8rem, 5vw, 3.4rem);
@@ -253,12 +257,23 @@
                     <li><a href="#" data-scramble>Solutions</a></li>
                     <li><a href="#" data-scramble>Contact</a></li>
                 </ul>
+                <p class="note">
+                    Without GSAP, text-motion has it too:
+                    <code>data-pg-text-motion="scramble" data-pg-text-motion-on="hover"</code> — read aloud once, each
+                    letter keeping its width. In <a href="../static/">the static example</a>.
+                </p>
             </section>
 
             <section>
                 <h2>TextPlugin — a typewriter</h2>
                 <p>GSAP's TextPlugin writes and unwrites a word, a letter at a time.</p>
                 <p class="typed" aria-live="off">We build <span id="typed">websites</span></p>
+                <p class="note">
+                    Without GSAP:
+                    <code>data-pg-text-motion="type" data-pg-text-motion-words="websites|virtual tours|menus that move"</code>
+                    — the caret is the package's, and a screen reader hears the three words once rather than every
+                    letter. In <a href="../static/">the static example</a>.
+                </p>
             </section>
         </main>
 
@@ -267,7 +282,7 @@
         <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrambleTextPlugin.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/TextPlugin.min.js"></script>
         <script type="module">
-            import { splitText } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.0.0/dist/index.js";
+            import { splitText } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.1.0/dist/index.js";
             import { connectGsap } from "https://cdn.jsdelivr.net/npm/@plusguard/gsap-connector@1.1.3/dist/index.js";
 
             gsap.registerPlugin(ScrollTrigger, ScrambleTextPlugin, TextPlugin);

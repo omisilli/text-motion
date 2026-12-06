@@ -14,6 +14,14 @@
  *                                  baseline: 0.5ex, mid-lowercase
  *   --pg-text-motion-stripe-height  how thick                       0.115em
  *
+ * The effects in JS read some too:
+ *
+ *   scramble   --pg-text-motion-duration 0.8s, --pg-text-motion-delay
+ *   type       --pg-text-motion-stagger 60ms a letter, --pg-text-motion-hold
+ *              1.4s a word, --pg-text-motion-delay
+ *   gather     --pg-text-motion-duration 0.45s, --pg-text-motion-gather
+ *              how far to the middle (1: all the way), --pg-text-motion-tilt 12deg
+ *
  * --pg-text-motion-spring is Poppr's spring (anime.js spring(0.75, 90, 8,
  * 6)) as a CSS easing, for anything else of yours that should bounce in
  * the same way: transition: scale 1.29s var(--pg-text-motion-spring).
@@ -111,7 +119,12 @@
     /* Before the script: hidden from the first frame, so that nothing is
        seen and then taken away. Shown anyway after 3s if it never runs. */
     @media (scripting: enabled) {
-        :is([data-pg-text-motion~="letters"], [data-pg-text-motion~="lines"]):not([data-pg-text-motion-state]) {
+        :is(
+                [data-pg-text-motion~="letters"],
+                [data-pg-text-motion~="lines"],
+                [data-pg-text-motion~="type"],
+                [data-pg-text-motion~="scramble"]:not([data-pg-text-motion-on="hover"])
+            ):not([data-pg-text-motion-state]) {
             visibility: hidden;
             animation: pg-text-motion-show 0s 3s forwards;
         }
@@ -132,6 +145,11 @@
             opacity var(--pg-text-motion-fade, 0.4s) ease-out var(--pg-text-motion-at);
     }
 
+    /* Scramble: unseen until it plays — then shuffling, from the start. */
+    [data-pg-text-motion~="scramble"][data-pg-text-motion-state="ready"] .pg-text-motion-char {
+        opacity: 0;
+    }
+
     /* Lines: up from below, through the mask. */
     [data-pg-text-motion~="lines"][data-pg-text-motion-state="ready"] .pg-text-motion-line-inner {
         translate: 0 115%;
@@ -140,6 +158,30 @@
         transition: translate var(--pg-text-motion-duration, 1.4s)
             var(--pg-text-motion-ease, cubic-bezier(0.19, 1, 0.22, 1))
             calc(var(--pg-text-motion-delay, 0ms) + var(--pg-text-motion-l, 0) * var(--pg-text-motion-stagger, 20ms));
+    }
+}
+
+/* --- Type: letters not typed yet take no room; the caret blinks --- */
+.pg-text-motion-char-off,
+.pg-text-motion-word-off {
+    display: none;
+}
+.pg-text-motion-caret {
+    display: inline-block;
+    width: var(--pg-text-motion-caret-width, 0.06em);
+    height: 1em;
+    margin-left: 0.04em;
+    vertical-align: -0.12em;
+    background: var(--pg-text-motion-caret-color, currentColor);
+    animation: pg-text-motion-blink 1s steps(1) infinite;
+}
+/* Solid while typing or erasing, as a real one. */
+.pg-text-motion-caret-busy {
+    animation: none;
+}
+@keyframes pg-text-motion-blink {
+    50% {
+        opacity: 0;
     }
 }
 

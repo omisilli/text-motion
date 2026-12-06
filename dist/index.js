@@ -6,6 +6,12 @@
  *   <a data-pg-text-motion="stripe">work</a>         a stripe through the letters on hover
  *   <a data-pg-text-motion="letters stripe" data-pg-text-motion-on="code">…</a>
  *                                                    both — played from code (a menu)
+ *   <a data-pg-text-motion="scramble" data-pg-text-motion-on="hover">…</a>
+ *                                                    letters shuffle, then settle
+ *   <span data-pg-text-motion="type" data-pg-text-motion-words="a|b">…</span>
+ *                                                    a typewriter, word after word
+ *   <a data-pg-text-motion="gather">poppr</a>        while the page scrolls, the
+ *                                                    letters tilt, gather and fade
  *   <h2 data-pg-text-motion-split="chars">…</h2>     only split: the motion is yours
  *
  *   initTextMotion()            once, for the page: splits, watches — and
@@ -27,6 +33,9 @@ const ATTR = "data-pg-text-motion";
 const SPLIT_ATTR = "data-pg-text-motion-split";
 const ON = "data-pg-text-motion-on";
 const STATE = "data-pg-text-motion-state";
+const CHARS_ATTR = "data-pg-text-motion-chars";
+const WORDS_ATTR = "data-pg-text-motion-words";
+const SCROLLING = "data-pg-text-motion-scrolling";
 const P = "pg-text-motion";
 const C = {
     sr: `${P}-sr`,
@@ -39,6 +48,10 @@ const C = {
     lineInner: `${P}-line-inner`,
     word: `${P}-word`,
     char: `${P}-char`,
+    charOff: `${P}-char-off`,
+    wordOff: `${P}-word-off`,
+    caret: `${P}-caret`,
+    caretBusy: `${P}-caret-busy`,
 };
 /* An element with these inside keeps them working: its pieces are not
    hidden from screen readers and no copy is read in their place. */
@@ -49,6 +62,8 @@ const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl
 function graphemes(text) {
     return segmenter ? Array.from(segmenter.segment(text), (s) => s.segment) : Array.from(text);
 }
+/* Each letter's own glyph — while a scramble shows another. */
+const glyphs = new WeakMap();
 function span(className) {
     const s = document.createElement("span");
     s.className = className;
@@ -87,6 +102,7 @@ function splitWords(root, chars, out) {
                 graphemes(part).forEach((g) => {
                     const char = span(C.char);
                     char.textContent = g;
+                    glyphs.set(char, g);
                     char.style.setProperty("--pg-text-motion-i", String(out.chars.length));
                     out.chars.push(char);
                     word.append(char);
@@ -149,7 +165,7 @@ function build(h) {
     el.innerHTML = h.html;
     const parts = { chars: [], words: [], lines: [] };
     const plain = !el.querySelector(INTERACTIVE);
-    const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+    const text = h.sr ?? (el.textContent || "").replace(/\s+/g, " ").trim();
     // The text stays where it is, among its own elements — so the page's
     // selectors (.title > span) still find them. Only the stripe needs a
     // box of its own: two layers of letters, one over the other.
@@ -237,7 +253,7 @@ function makeSplit(el, options) {
             h.dead = true;
             h.resize?.disconnect();
             lineHandles.delete(h);
-            el.innerHTML = h.html;
+            el.innerHTML = h.orig;
             el.removeAttribute(`${ATTR}-mask`);
             handles.delete(el);
         },
@@ -245,6 +261,7 @@ function makeSplit(el, options) {
     const h = {
         el,
         html: el.innerHTML,
+        orig: el.innerHTML,
         types,
         mask: options.mask ?? types.has("lines"),
         stripe: !!options.stripe,
@@ -299,8 +316,285 @@ function targets(target) {
     });
     return out;
 }
+function still() {
+    return typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+/* A time from a custom property, in ms: "0.8s", "800ms". */
+function time(el, name, fallback) {
+    const v = getComputedStyle(el).getPropertyValue(name).trim();
+    const n = parseFloat(v);
+    if (!v || Number.isNaN(n))
+        return fallback;
+    return /ms$/.test(v) ? n : /s$/.test(v) ? n * 1000 : n;
+}
+/* Every letter in the element — the stripe's top layer too — each with
+   the glyph it stands for. */
+function letters(el) {
+    const h = handles.get(el);
+    const n = h ? h.parts.chars.length : 0;
+    const all = n ? Array.from(el.querySelectorAll(`.${C.char}`)) : [];
+    const real = all.map((c, j) => glyphs.get(h.parts.chars[j % n]) ?? c.textContent ?? "");
+    return { all, real, n };
+}
+/* Scramble: every letter shuffles through random characters, then they
+   settle from left to right. Each letter keeps its own width meanwhile,
+   so the word does not jitter. */
+const SETS = {
+    upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    lower: "abcdefghijklmnopqrstuvwxyz",
+    digits: "0123456789",
+};
+const scrambles = new Map();
+function scramble(el) {
+    scrambles.get(el)?.();
+    if (still())
+        return;
+    const { all, real, n } = letters(el);
+    if (!n)
+        return;
+    const asked = el.getAttribute(CHARS_ATTR) || "upper";
+    const set = Array.from(SETS[asked] ?? asked);
+    const duration = time(el, "--pg-text-motion-duration", 800);
+    const start = performance.now() + time(el, "--pg-text-motion-delay", 0);
+    // All the widths read first, then written — one layout.
+    const widths = all.map((c) => c.getBoundingClientRect().width);
+    all.forEach((c, j) => {
+        c.style.width = `${widths[j]}px`;
+        c.style.textAlign = "center";
+    });
+    let timer = 0;
+    const end = () => {
+        clearTimeout(timer);
+        all.forEach((c, j) => {
+            c.textContent = real[j];
+            c.style.removeProperty("width");
+            c.style.removeProperty("text-align");
+        });
+        scrambles.delete(el);
+    };
+    // A new character every 50ms — not every frame; by the clock, so a
+    // slow tick only skips characters, never stretches the time.
+    const tick = () => {
+        const t = performance.now() - start;
+        if (t >= duration)
+            return end();
+        all.forEach((c, j) => {
+            // A third shuffling, then left to right, one by one.
+            const settled = t >= duration * (0.35 + (0.65 * ((j % n) + 1)) / n);
+            c.textContent = settled ? real[j] : set[Math.floor(Math.random() * set.length)];
+        });
+        timer = window.setTimeout(tick, 50);
+    };
+    scrambles.set(el, end);
+    tick();
+}
+/* Type: letter after letter behind a caret — and, given words, each typed,
+   held, erased, and the next. A screen reader reads the words once. */
+const typers = new Map();
+function words(el) {
+    return (el.getAttribute(WORDS_ATTR) || "")
+        .split("|")
+        .map((w) => w.trim())
+        .filter(Boolean);
+}
+/* The element split from one word — or its own text, with no words. */
+function typeLoad(el, k) {
+    const h = handles.get(el);
+    if (!h)
+        return [];
+    const list = words(el);
+    if (list.length) {
+        const holder = document.createElement("span");
+        holder.textContent = list[k % list.length];
+        h.html = holder.innerHTML;
+        h.sr = list.join(", ");
+        build(h);
+    }
+    return h.parts.chars;
+}
+/* The first count letters shown, the caret after them. */
+function typeShow(el, chars, count, caret) {
+    chars.forEach((c, i) => c.classList.toggle(C.charOff, i >= count));
+    handles.get(el)?.parts.words.forEach((w) => {
+        const first = w.firstElementChild;
+        w.classList.toggle(C.wordOff, !!first && first.classList.contains(C.charOff));
+    });
+    const last = chars[count - 1];
+    if (last)
+        last.after(caret);
+    else if (chars[0])
+        chars[0].closest(`.${C.word}`)?.before(caret);
+    else
+        el.prepend(caret);
+}
+/* The element's one caret — any earlier one gone. */
+function caretSpan(el) {
+    el.querySelectorAll(`.${C.caret}`).forEach((c) => c.remove());
+    const caret = span(C.caret);
+    caret.setAttribute("aria-hidden", "true");
+    return caret;
+}
+/* Waiting: the first word, no letters yet — only the caret. */
+function typeReady(el) {
+    typers.get(el)?.();
+    const chars = typeLoad(el, 0);
+    if (still())
+        return;
+    typeShow(el, chars, 0, caretSpan(el));
+}
+function typeIn(el) {
+    typers.get(el)?.();
+    let chars = typeLoad(el, 0);
+    if (still())
+        return;
+    const list = words(el);
+    const stagger = time(el, "--pg-text-motion-stagger", 60);
+    const hold = time(el, "--pg-text-motion-hold", 1400);
+    const caret = caretSpan(el);
+    let timer = 0;
+    let k = 0;
+    let count = 0;
+    const later = (ms, fn) => {
+        timer = window.setTimeout(fn, ms);
+    };
+    const type = () => {
+        caret.classList.add(C.caretBusy);
+        typeShow(el, chars, ++count, caret);
+        if (count < chars.length)
+            return later(stagger, type);
+        caret.classList.remove(C.caretBusy);
+        if (list.length > 1)
+            later(hold, erase);
+    };
+    const erase = () => {
+        caret.classList.add(C.caretBusy);
+        typeShow(el, chars, --count, caret);
+        if (count > 0)
+            return later(stagger / 2, erase);
+        caret.classList.remove(C.caretBusy);
+        chars = typeLoad(el, ++k);
+        typeShow(el, chars, 0, caret);
+        later(stagger * 6, type);
+    };
+    typeShow(el, chars, 0, caret);
+    typers.set(el, () => {
+        clearTimeout(timer);
+        typers.delete(el);
+    });
+    later(time(el, "--pg-text-motion-delay", 0), type);
+}
+/* Gather — Poppr's logo: as the page starts to scroll the letters tilt
+   and step apart, then gather to the middle and fade; as it stops, back. */
+const gathers = new Map();
+function gatherMake(el) {
+    const { all, n } = letters(el);
+    const cs = getComputedStyle(el);
+    // How far towards the middle: 1, all the way — each letter on the middle one.
+    const reach = parseFloat(cs.getPropertyValue("--pg-text-motion-gather"));
+    const share = Number.isNaN(reach) ? 1 : reach;
+    const tilt = parseFloat(cs.getPropertyValue("--pg-text-motion-tilt")) || 12;
+    const duration = time(el, "--pg-text-motion-duration", 450);
+    const ease = "cubic-bezier(0.4, 0, 0.2, 1)";
+    const mid = (n - 1) / 2;
+    // Where each letter is, and the middle of them all — read before any moves.
+    const boxes = all.map((c) => c.getBoundingClientRect());
+    const first = boxes[0];
+    const last = boxes[n - 1];
+    const centre = first && last ? (first.left + last.right) / 2 : 0;
+    return all.flatMap((c, j) => {
+        // Which side of the middle, in letters: -2, -1, 0, 1, 2.
+        const d = (j % n) - mid;
+        const turn = d === 0 ? tilt * 0.2 : Math.sign(d) * tilt;
+        const box = boxes[j];
+        const to = (centre - (box.left + box.width / 2)) * share;
+        const move = c.animate([
+            { transform: "translateX(0) rotate(0deg)", easing: ease },
+            // First a step away from the middle, tilting out.
+            { offset: 0.25, transform: `translateX(${-to * 0.08}px) rotate(${turn}deg)`, easing: ease },
+            { transform: `translateX(${to}px) rotate(0deg)` },
+        ], { duration, fill: "both" });
+        const fade = c.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], {
+            duration,
+            fill: "both",
+        });
+        return [move, fade];
+    });
+}
+function gather(forward) {
+    managed.forEach((el) => {
+        if (!effects(el).has("gather"))
+            return;
+        let anims = gathers.get(el);
+        if (!anims) {
+            if (!forward || still())
+                return;
+            anims = gatherMake(el);
+            gathers.set(el, anims);
+            const set = anims;
+            // Back at the start: gone, the letters as they were.
+            anims[0]?.addEventListener("finish", () => {
+                if (set[0].playbackRate < 0 && gathers.get(el) === set)
+                    gatherStop(el);
+            });
+        }
+        // Turned round where it is — mid-way too.
+        anims.forEach((a) => {
+            a.playbackRate = forward ? 1 : -1;
+            a.play();
+        });
+    });
+}
+function gatherStop(el) {
+    gathers.get(el)?.forEach((a) => a.cancel());
+    gathers.delete(el);
+}
+/* While the page scrolls: <html data-pg-text-motion-scrolling> — for an
+   icon of yours, say. Lenis or not: the window's own scroll events. */
+let idle = 0;
+function onScroll() {
+    const root = document.documentElement;
+    if (!root.hasAttribute(SCROLLING)) {
+        root.setAttribute(SCROLLING, "");
+        gather(true);
+    }
+    clearTimeout(idle);
+    idle = window.setTimeout(() => {
+        root.removeAttribute(SCROLLING);
+        gather(false);
+    }, 150);
+}
+/* Scramble on hover: the mouse over it — or over the link or button it is
+   in — or keyboard focus. */
+const hovers = new Map();
+function hookHover(el) {
+    const host = el.closest("a, button") ?? el;
+    const enter = (e) => {
+        if (e.pointerType === "mouse" && !scrambles.has(el))
+            scramble(el);
+    };
+    const focus = () => {
+        if (host.matches(":focus-visible"))
+            scramble(el);
+    };
+    host.addEventListener("pointerenter", enter);
+    host.addEventListener("focus", focus);
+    hovers.set(el, () => {
+        host.removeEventListener("pointerenter", enter);
+        host.removeEventListener("focus", focus);
+        hovers.delete(el);
+    });
+}
+function play(el) {
+    el.setAttribute(STATE, "in");
+    const fx = effects(el);
+    if (fx.has("scramble"))
+        scramble(el);
+    if (fx.has("type"))
+        typeIn(el);
+}
 /* Plays every marked element in target (or target itself): from hidden,
-   letters and lines come in. Played already: played again. */
+   letters and lines come in, letters scramble, words are typed. Played
+   already: played again. */
 export function playTextMotion(target) {
     const els = targets(target).filter((el) => el.getAttribute(STATE));
     const again = els.filter((el) => el.getAttribute(STATE) === "in");
@@ -308,13 +602,17 @@ export function playTextMotion(target) {
     // A style read, so "ready" is drawn before "in" and the move runs.
     if (again.length)
         void again[0].offsetWidth;
-    els.forEach((el) => el.setAttribute(STATE, "in"));
+    els.forEach(play);
 }
 /* Hides them again, ready to play — at once, no motion. */
 export function resetTextMotion(target) {
     targets(target).forEach((el) => {
-        if (el.getAttribute(STATE))
-            el.setAttribute(STATE, "ready");
+        if (!el.getAttribute(STATE))
+            return;
+        el.setAttribute(STATE, "ready");
+        scrambles.get(el)?.();
+        if (effects(el).has("type"))
+            typeReady(el);
     });
 }
 /* --- The page --- */
@@ -327,33 +625,42 @@ function setUp(el) {
         return;
     managed.add(el);
     const fx = effects(el);
-    const moves = fx.has("letters") || fx.has("lines");
+    const on = el.getAttribute(ON) || "view";
+    const hover = on === "hover";
     const asked = el.getAttribute(SPLIT_ATTR);
     let type = asked || "";
     if (!asked) {
         const t = [];
-        if (fx.has("letters") || fx.has("stripe"))
+        if (["letters", "stripe", "scramble", "type", "gather"].some((f) => fx.has(f)))
             t.push("chars");
         if (fx.has("lines"))
             t.push("lines");
         type = t.join(",") || "chars";
     }
     makeSplit(el, { type, stripe: fx.has("stripe") });
+    if (fx.has("scramble") && hover)
+        hookHover(el);
+    const moves = fx.has("letters") || fx.has("lines") || fx.has("type") || (fx.has("scramble") && !hover);
     if (!moves)
         return;
     el.setAttribute(STATE, "ready");
-    const on = el.getAttribute(ON) || "view";
+    if (fx.has("type"))
+        typeReady(el);
     if (on === "view") {
         if (viewer)
             viewer.observe(el);
         else
-            el.setAttribute(STATE, "in");
+            play(el);
     }
 }
 function tearDown(el) {
     if (!managed.delete(el))
         return;
     viewer?.unobserve(el);
+    scrambles.get(el)?.();
+    typers.get(el)?.();
+    hovers.get(el)?.();
+    gatherStop(el);
     handles.get(el)?.split.revert();
     el.removeAttribute(STATE);
 }
@@ -382,7 +689,7 @@ export function initTextMotion() {
                 const el = e.target;
                 viewer?.unobserve(el);
                 if (el.getAttribute(STATE) === "ready")
-                    el.setAttribute(STATE, "in");
+                    play(el);
             }), { rootMargin: "0px 0px -8% 0px" });
     scan(document);
     mutations = new MutationObserver((records) => records.forEach((r) => {
@@ -401,6 +708,7 @@ export function initTextMotion() {
         });
     }));
     mutations.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
         if (live === self)
             stop();
@@ -412,5 +720,8 @@ function stop() {
     mutations = null;
     viewer?.disconnect();
     viewer = null;
+    window.removeEventListener("scroll", onScroll);
+    clearTimeout(idle);
+    document.documentElement.removeAttribute(SCROLLING);
     Array.from(managed).forEach(tearDown);
 }
