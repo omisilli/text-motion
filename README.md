@@ -29,14 +29,14 @@ npm install @plusguard/text-motion
 ## Quick start
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.0/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.1/index.css" />
 
 <h1 data-pg-text-motion="letters">Custom virtual tours</h1>
 <p data-pg-text-motion="lines">A long paragraph, line by line…</p>
 <a href="/work" data-pg-text-motion="stripe">work</a>
 
 <script type="module">
-    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.0/dist/index.js";
+    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.1/dist/index.js";
     initTextMotion();
 </script>
 ```
@@ -80,6 +80,12 @@ The text is split where it wraps; each line is a box that clips (the
 mask), and the line inside rises into it. The lines are measured once the
 fonts are in and measured again as the element's width changes — a played
 element stays played.
+
+One line after another, each rising once the one before is nearly in:
+
+```html
+<p data-pg-text-motion="lines" style="--pg-text-motion-stagger: 250ms">…</p>
+```
 
 ### The stripe
 
