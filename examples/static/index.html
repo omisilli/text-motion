@@ -7,7 +7,7 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>text-motion — example</title>
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.1/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.2/index.css" />
         <!-- Only takes effect with ?lenis: it styles html.lenis. -->
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.css" />
         <style>
@@ -382,9 +382,14 @@
                     opacity 0.35s,
                     visibility 0.35s;
             }
+            /* Visible at once as it opens, so its close button can take the
+               focus; hidden only once it has faded, as it closes. */
             .menu[data-open] {
                 opacity: 1;
                 visibility: visible;
+                transition:
+                    opacity 0.35s,
+                    visibility 0s;
             }
             .menu-info {
                 align-self: end;
@@ -455,7 +460,7 @@
                 }
             }
             html:has(.menu[data-open]) {
-                overflow: hidden;
+                overflow: clip;
             }
         </style>
         <script>
@@ -778,7 +783,7 @@
                 playTextMotion,
                 flapText,
                 resetTextMotion,
-            } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.1/dist/index.js";
+            } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.2/dist/index.js";
 
             const query = new URLSearchParams(location.search);
 

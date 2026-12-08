@@ -29,14 +29,14 @@ npm install @plusguard/text-motion
 ## Quick start
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.1/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.2/index.css" />
 
 <h1 data-pg-text-motion="letters">Custom virtual tours</h1>
 <p data-pg-text-motion="lines">A long paragraph, line by line…</p>
 <a href="/work" data-pg-text-motion="stripe">work</a>
 
 <script type="module">
-    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.1/dist/index.js";
+    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.2/dist/index.js";
     initTextMotion();
 </script>
 ```
@@ -410,6 +410,12 @@ text-motion.
   tweens and ScrollTrigger, ScrambleText, TextPlugin.
 
 Each opens by double-clicking, with or without Lenis.
+
+- [`examples/react/Example.tsx`](examples/react/Example.tsx) — the static
+  example as components for Next (App Router): the start for the root
+  layout, letters, lines, the stripe, scramble, type, the departures board
+  (its remarks turned with `flapText()`), a paragraph that appears, the
+  gathering logo, only split and the menu — with Lenis or without.
 
 ## License
 
