@@ -29,14 +29,14 @@ npm install @plusguard/text-motion
 ## Quick start
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.3/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.4/index.css" />
 
 <h1 data-pg-text-motion="letters">Custom virtual tours</h1>
 <p data-pg-text-motion="lines">A long paragraph, line by line…</p>
 <a href="/work" data-pg-text-motion="stripe">work</a>
 
 <script type="module">
-    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.3/dist/index.js";
+    import { initTextMotion } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.4/dist/index.js";
     initTextMotion();
 </script>
 ```
