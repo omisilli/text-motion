@@ -415,7 +415,9 @@ Each opens by double-clicking, with or without Lenis.
   example as components for Next (App Router): the start for the root
   layout, letters, lines, the stripe, scramble, type, the departures board
   (its remarks turned with `flapText()`), a paragraph that appears, the
-  gathering logo, only split and the menu — with Lenis or without.
+  gathering logo, only split and the menu — and the same page put
+  together from them, its texts and its Lenis switch (`?lenis`) as the
+  static one's.
 
 ## License
 

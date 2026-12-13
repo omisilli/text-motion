@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
-import { useLenis } from "lenis/react";
+import { ReactLenis, useLenis } from "lenis/react";
+import "lenis/dist/lenis.css";
 import { flapText, initTextMotion, playTextMotion, resetTextMotion } from "@plusguard/text-motion";
 import "@plusguard/text-motion/index.css";
 
@@ -433,6 +434,220 @@ export function MotionMenu({ items }: { items: { label: string; badge?: ReactNod
                     })}
                 </ul>
             </div>
+        </>
+    );
+}
+
+/* ---------------------------------------------------------------------
+ * The example page, as the static one. ?lenis: the page scrolls with
+ * Lenis — nothing to connect.
+ * ------------------------------------------------------------------- */
+
+export const FLIGHTS: Flight[] = [
+    { time: "08:45", destination: "AMSTERDAM", flight: "PG1958", gate: "B12", remarks: "BOARDING" },
+    { time: "09:10", destination: "LONDON", flight: "PG0677", gate: "A04", remarks: "GATE OPEN" },
+    { time: "09:35", destination: "NEW YORK", flight: "PG0001", gate: "F07", remarks: "DELAYED" },
+    { time: "10:05", destination: "TOKYO", flight: "PG0218", gate: "C21", remarks: "FINAL CALL" },
+    { time: "10:20", destination: "BARCELONA", flight: "PG7843", gate: "B03", remarks: "DEPARTED" },
+    { time: "10:50", destination: "DUBAI", flight: "PG0124", gate: "E11", remarks: "ON TIME" },
+];
+
+export const MENU = [
+    { label: "work", badge: 46 },
+    { label: "solutions" },
+    { label: "about us" },
+    { label: "insights" },
+    { label: "careers", badge: 3, yellow: true },
+    { label: "contact" },
+];
+
+function useLenisAsked(): boolean | null {
+    const [asked, setAsked] = useState<boolean | null>(null);
+    useEffect(() => setAsked(new URLSearchParams(location.search).has("lenis")), []);
+    return asked;
+}
+
+const STORY = (
+    <>
+        We build virtual tours and immersive websites that people <em>actually explore</em> — for hotels, museums,
+        factories and whole cities, from the first photograph to the last line of code.
+    </>
+);
+
+export default function Example() {
+    const lenis = useLenisAsked();
+    const others = () => {
+        const next = new URLSearchParams(location.search);
+        next.delete("lenis");
+        return next;
+    };
+
+    return (
+        <>
+            <TextMotionInit />
+            {lenis && <ReactLenis root options={{ autoRaf: true }} />}
+            <GatherLogo />
+
+            <main className="page">
+                <header>
+                    <h1 data-pg-text-motion="letters">text-motion</h1>
+                    <p className="lead">
+                        Text that moves by the letter, word or line — split from HTML attributes, read aloud once, played
+                        in as it comes into view or from code. The motion is CSS; no dependencies. With and without Lenis:
+                    </p>
+                    {lenis !== null && (
+                        <div className="row">
+                            <a href={`${others()}` ? `?${others()}` : location.pathname} aria-current={lenis ? undefined : "true"}>
+                                The browser&apos;s own scroll
+                            </a>
+                            <a href={`?${`${others()}` ? `${others()}&` : ""}lenis`} aria-current={lenis ? "true" : undefined}>
+                                With Lenis
+                            </a>
+                            <a href="../gsap/">With GSAP →</a>
+                        </div>
+                    )}
+                </header>
+
+                <section>
+                    <h2>Letters</h2>
+                    <p>
+                        <code>data-pg-text-motion=&quot;letters&quot;</code> — each letter from the right, on Poppr&apos;s
+                        spring, 20ms after the one before.
+                    </p>
+                    <LettersTitle id="hero" lines={["custom", "virtual", "tours"]} />
+                    <PlayAgain target="#hero" />
+                    <p className="note">
+                        The same, without the bounce — the letters come in and stop, an ease-out in place of the spring:{" "}
+                        <code>--pg-text-motion-ease: cubic-bezier(0.19, 1, 0.22, 1)</code>.
+                    </p>
+                    <LettersTitle id="smooth" lines={["custom", "virtual", "tours"]} smooth />
+                    <PlayAgain target="#smooth" />
+                </section>
+
+                <section>
+                    <h2>Lines</h2>
+                    <p>
+                        <code>data-pg-text-motion=&quot;lines&quot;</code> — each line rises from a mask. The lines are
+                        found where the text wraps; change the window&apos;s width and they are found again.
+                    </p>
+                    <RisingLines id="story">{STORY}</RisingLines>
+                    <PlayAgain target="#story" />
+                    <p className="note">
+                        One line after another — each rises once the one before is nearly in:{" "}
+                        <code>--pg-text-motion-stagger: 250ms</code>.
+                    </p>
+                    <RisingLines id="story-slow" stagger="250ms">
+                        {STORY}
+                    </RisingLines>
+                    <PlayAgain target="#story-slow" />
+                </section>
+
+                <div className="spacer">Further down — these play as they come into view.</div>
+
+                <section>
+                    <h2>Coming into view</h2>
+                    <p>The default: played once, as it comes into view — with Lenis or without.</p>
+                    <LettersTitle lines={["let's make", "great work", "together"]} />
+                </section>
+
+                <section>
+                    <h2>The stripe</h2>
+                    <p>
+                        <code>data-pg-text-motion=&quot;stripe&quot;</code> — mouse over one: three stripes run through the
+                        letters, over one and under the next. The current page — <code>aria-current</code> — keeps it.
+                    </p>
+                    <StripedLinks items={["work", "solutions", "insights"]} current="solutions" />
+                </section>
+
+                <section>
+                    <h2>Scramble</h2>
+                    <p>
+                        <code>data-pg-text-motion=&quot;scramble&quot;</code> — the letters shuffle through random
+                        characters, then settle from left to right; each keeps its width, so nothing jitters. With{" "}
+                        <code>data-pg-text-motion-on=&quot;hover&quot;</code>, on the mouse — mouse over these. The second
+                        has the stripe too; the third shuffles digits:{" "}
+                        <code>data-pg-text-motion-chars=&quot;digits&quot;</code>.
+                    </p>
+                    <ScrambleLinks />
+                    <p className="note">
+                        As it comes into view, over 1.4s, from a string of your own — <code>01</code>:
+                    </p>
+                    <ScrambleCode id="code">ACCESS GRANTED</ScrambleCode>
+                    <PlayAgain target="#code" />
+                </section>
+
+                <section>
+                    <h2>Type</h2>
+                    <p>
+                        <code>data-pg-text-motion=&quot;type&quot;</code> — a typewriter, a letter every 60ms behind a
+                        blinking caret. Given{" "}
+                        <code>data-pg-text-motion-words=&quot;websites|virtual tours|menus that move&quot;</code>, each word
+                        is typed, held, erased, and the next — a screen reader reads the three once.
+                    </p>
+                    <Typewriter words={["websites", "virtual tours", "menus that move"]} />
+                    <TypedOnce id="once">Typed once, then the caret waits.</TypedOnce>
+                    <PlayAgain target="#once" />
+                </section>
+
+                <section>
+                    <h2>Flap — a departures board</h2>
+                    <p>
+                        <code>data-pg-text-motion=&quot;flap&quot;</code> — each letter a tile whose top half folds down,
+                        round the drum, until it shows its own; spaces are blank tiles, and{" "}
+                        <code>data-pg-text-motion-length</code> pads a column so it lines up. Every few seconds a row&apos;s
+                        remarks change, from code: <code>flapText(cell, &quot;BOARDING&quot;)</code> — only the tiles that
+                        change turn. Mouse over “Departures”: <code>data-pg-text-motion-on=&quot;hover&quot;</code>.
+                    </p>
+                    <DeparturesBoard id="departures" flights={FLIGHTS} />
+                    <PlayAgain target="#departures" />
+                </section>
+
+                <section>
+                    <h2>Appear — a paragraph</h2>
+                    <p>
+                        <code>data-pg-text-motion=&quot;appear&quot;</code> — each letter where it stands, on the line: it
+                        switches on, 12ms after the one before, in reading order — a line, then the next.
+                    </p>
+                    <AppearParagraph id="appear">
+                        Every project starts with a walk through the place itself — the light at nine in the morning, the
+                        sound of the lobby, the way people find the stairs. We photograph it, we build it again in the
+                        browser, and we keep going until opening the page feels like opening the door.
+                    </AppearParagraph>
+                    <PlayAgain target="#appear" />
+                </section>
+
+                <section>
+                    <h2>Gather</h2>
+                    <p>
+                        <code>data-pg-text-motion=&quot;gather&quot;</code> — the logo at the top left, as Poppr&apos;s:
+                        scroll, and its letters tilt, step apart, gather into the middle and fade; stop, and they come
+                        back. The package marks the page while it scrolls —{" "}
+                        <code>html[data-pg-text-motion-scrolling]</code> — and the icon in their place is this page&apos;s
+                        own CSS on it. With Lenis or without.
+                    </p>
+                </section>
+
+                <section>
+                    <h2>Only split</h2>
+                    <p>
+                        <code>data-pg-text-motion-split=&quot;chars&quot;</code> — the pieces, and nothing else. Each letter
+                        carries <code>--pg-text-motion-i</code>; this wave is the page&apos;s own CSS. Mouse over it.
+                    </p>
+                    <Wave>hello there</Wave>
+                </section>
+
+                <section>
+                    <h2>The menu</h2>
+                    <p>
+                        The round button: <code>data-pg-text-motion=&quot;letters stripe&quot;</code> and{" "}
+                        <code>data-pg-text-motion-on=&quot;code&quot;</code> on each item; <code>playTextMotion(menu)</code>{" "}
+                        as it opens, <code>resetTextMotion(menu)</code> once it has closed. Each row starts 50ms later and
+                        further right — two custom properties on it.
+                    </p>
+                </section>
+            </main>
+
+            <MotionMenu items={MENU} />
         </>
     );
 }
