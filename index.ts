@@ -206,6 +206,9 @@ type Handle = {
     parts: SplitParts;
     split: Split;
     width: number;
+    /* The font size the lines were found at: vw in it changes with the
+       window, where the element's width may not. */
+    size: string;
     resize: ResizeObserver | null;
     onSplit?: (parts: SplitParts) => void;
     dead: boolean;
@@ -236,6 +239,7 @@ function build(h: Handle): void {
     // Lines need the element laid out: with no width (display: none) they
     // wait for one — the resize observer brings them.
     h.width = el.getBoundingClientRect().width;
+    h.size = getComputedStyle(el).fontSize;
     if (types.has("lines") && h.width > 0) {
         splitLines(layer, parts);
         if (h.mask) el.setAttribute(`${ATTR}-mask`, "");
@@ -320,6 +324,7 @@ function makeSplit(el: HTMLElement, options: SplitOptions & { stripe?: boolean }
         parts: { chars: [], words: [], lines: [] },
         split,
         width: 0,
+        size: "",
         resize: null,
         onSplit: options.onSplit,
         dead: false,
@@ -336,7 +341,8 @@ function makeSplit(el: HTMLElement, options: SplitOptions & { stripe?: boolean }
                 queued = requestAnimationFrame(() => {
                     queued = 0;
                     const w = el.getBoundingClientRect().width;
-                    if (!h.dead && Math.abs(w - h.width) > 0.5) build(h);
+                    if (h.dead) return;
+                    if (Math.abs(w - h.width) > 0.5 || getComputedStyle(el).fontSize !== h.size) build(h);
                 });
             });
             h.resize.observe(el);
@@ -346,7 +352,8 @@ function makeSplit(el: HTMLElement, options: SplitOptions & { stripe?: boolean }
 }
 
 /* The pieces of an element, for your own CSS or GSAP. Lines are split
-   again as the width changes and as fonts arrive — onSplit each time. */
+   again as the width or the font size changes and as fonts arrive —
+   onSplit each time. */
 export function splitText(target: Element | string, options: SplitOptions = {}): Split {
     const el = typeof target === "string" ? document.querySelector(target) : target;
     if (!(el instanceof HTMLElement)) throw new Error(`text-motion: no element for ${String(target)}`);

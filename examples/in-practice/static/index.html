@@ -1,0 +1,571 @@
+<!doctype html>
+<!-- text-motion, in practice: the same page as examples/static, the way we would
+     build it on a site — with our other packages doing their part:
+
+     skeleton           grey before the text: the titles, the paragraphs, the
+                          board — each the size of the real one
+     loading-progress   the line along the top until all of it is there
+     target-functions   opens and closes the menu: the page still, Escape, the
+                          focus in and back. The letters play as it does
+     anchor             the logo: back to the top
+     scrollbar, Lenis   Plus Scroll: the page's scroll and its bar — what we
+                          recommend; the page works the same without them
+
+     What comes after the page moves as soon as it is there — or, further down,
+     as you come to it: text-motion watches the page, so there is nothing to call
+     again.
+
+     On the skeleton every site of ours has: .pg-body > .pg-bodyUp +
+     .pg-bodyDown. -->
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>text-motion — in practice</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.4/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/target-functions@3.3.2/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/anchor@3.4.4/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/skeleton@2.0.3/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/loading-progress@1.3.2/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scrollbar@1.1.4/index.css" />
+        <link rel="stylesheet" href="../example.css" />
+        <!-- Demo only, with demo.js below. -->
+        <link rel="stylesheet" href="../demo.css" />
+        <script>
+            // Light or dark before the first paint: the switch's choice — one for
+            // every example — or the system's.
+            (() => {
+                let choice = "system";
+                try {
+                    choice = localStorage.getItem("pg-example-scheme") || "system";
+                } catch {}
+                const dark = choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+                document.documentElement.dataset.scheme = dark ? "dark" : "light";
+            })();
+        </script>
+    </head>
+    <body>
+        <!-- Demo only: the box at the top left — how long the made-up server
+             takes. On a site, leave out demo.js and demo.css. -->
+        <script src="demo.js"></script>
+
+        <!-- Written "loading": it runs from the first paint, and fills once the
+             page has loaded and nothing on it is aria-busy any more. -->
+        <div data-pg-loading-progress data-pg-loading-progress-state="loading"></div>
+
+        <!-- Our own bar along the edge. -->
+        <div data-pg-scrollbar>
+            <div data-pg-scrollbar-grip><div data-pg-scrollbar-thumb></div></div>
+        </div>
+        <!-- The example's switch, ?bar=0: without it, the browser's own shows. -->
+        <script>
+            if (new URLSearchParams(location.search).get("bar") === "0") document.currentScript.previousElementSibling.remove();
+        </script>
+
+        <!-- The logo: anchor takes the page back to the top; on the way its letters
+             gather, as on any scroll. -->
+        <a href="#top" class="logo" aria-label="motion — back to the top" data-pg-anchor="top">
+            <span data-pg-text-motion="gather">motion</span>
+            <span class="pg-imageGroup logo-icon" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none">
+                    <circle cx="20" cy="20" r="18" fill="var(--accent)" />
+                    <circle cx="14" cy="18" r="5" fill="#fff" />
+                    <circle cx="26" cy="18" r="5" fill="#fff" />
+                    <circle cx="15" cy="19" r="2.2" fill="#18181b" />
+                    <circle cx="27" cy="19" r="2.2" fill="#18181b" />
+                </svg>
+            </span>
+        </a>
+
+        <!-- .pg-body, the skeleton: the page in .pg-bodyUp, the footer in
+             .pg-bodyDown. What is fixed over the page stands outside it. -->
+        <div class="pg-body">
+            <div class="pg-bodyUp">
+                <main>
+                    <div class="page">
+                        <header>
+                            <h1 data-pg-text-motion="letters">text-motion</h1>
+                            <p class="lead">
+                                Text that moves by the letter, word or line — split from HTML attributes, read aloud once, played
+                                in as it comes into view or from code. The motion is CSS; no dependencies.
+                            </p>
+                            <p class="lead">
+                                The titles, the paragraphs and the board are fetched after the page: grey until they are here, and
+                                they move in at once, or as you come to them — there is nothing to call.
+                            </p>
+                            <div class="row">
+                                <div class="scheme" role="group" aria-label="Colour scheme">
+                                    <button type="button" data-scheme-choice="system">System</button>
+                                    <button type="button" data-scheme-choice="light">Light</button>
+                                    <button type="button" data-scheme-choice="dark">Dark</button>
+                                </div>
+                            </div>
+                            <div class="switches">
+                                <div>
+                                    <span>Smooth scroll</span>
+                                    <a data-q="lenis" data-v="">with Lenis</a>
+                                    <a data-q="lenis" data-v="0">without Lenis</a>
+                                </div>
+                                <div>
+                                    <span>Scrollbar</span>
+                                    <a data-q="bar" data-v="">our scrollbar</a>
+                                    <a data-q="bar" data-v="0">the browser's</a>
+                                </div>
+                            </div>
+                        </header>
+
+                        <section>
+                            <h2>Letters</h2>
+                            <p>
+                                <code>data-pg-text-motion="letters"</code> — each letter from the right, on Poppr's spring, 20ms
+                                after the one before.
+                            </p>
+                            <div id="hero-here" aria-busy="true" aria-label="Loading the title">
+                                <h2 class="big" aria-hidden="true">
+                                    <span><span data-pg-skeleton="text" style="--w: 3.3em"></span></span>
+                                    <span><span data-pg-skeleton="text" style="--w: 2.7em"></span></span>
+                                    <span><span data-pg-skeleton="text" style="--w: 2.28em"></span></span>
+                                </h2>
+                            </div>
+                            <div class="row"><button type="button" data-replay="#hero">Play again</button></div>
+                            <p class="note">
+                                The same, without the bounce — the letters come in and stop, an ease-out in place of the spring:
+                                <code>--pg-text-motion-ease: cubic-bezier(0.19, 1, 0.22, 1)</code>.
+                            </p>
+                            <div id="smooth-here" aria-busy="true" aria-label="Loading the title">
+                                <h2 class="big" aria-hidden="true">
+                                    <span><span data-pg-skeleton="text" style="--w: 3.3em"></span></span>
+                                    <span><span data-pg-skeleton="text" style="--w: 2.7em"></span></span>
+                                    <span><span data-pg-skeleton="text" style="--w: 2.28em"></span></span>
+                                </h2>
+                            </div>
+                            <div class="row"><button type="button" data-replay="#smooth">Play again</button></div>
+                        </section>
+
+                        <section>
+                            <h2>Lines</h2>
+                            <p>
+                                <code>data-pg-text-motion="lines"</code> — each line rises from a mask. The lines are found where
+                                the text wraps; change the window's width and they are found again.
+                            </p>
+                            <div id="story-here" aria-busy="true" aria-label="Loading the text">
+                                <p class="lines" data-pg-skeleton="text" aria-hidden="true"></p>
+                            </div>
+                            <div class="row"><button type="button" data-replay="#story">Play again</button></div>
+                            <p class="note">
+                                One line after another — each rises once the one before is nearly in:
+                                <code>--pg-text-motion-stagger: 250ms</code>.
+                            </p>
+                            <div id="story-slow-here" aria-busy="true" aria-label="Loading the text">
+                                <p class="lines" data-pg-skeleton="text" aria-hidden="true"></p>
+                            </div>
+                            <div class="row"><button type="button" data-replay="#story-slow">Play again</button></div>
+                        </section>
+
+                        <div class="spacer">Further down — these play as they come into view.</div>
+
+                        <section>
+                            <h2>Coming into view</h2>
+                            <p>The default: played once, as it comes into view — with Lenis or without.</p>
+                            <div id="later-here" aria-busy="true" aria-label="Loading the title">
+                                <h2 class="big" aria-hidden="true">
+                                    <span><span data-pg-skeleton="text" style="--w: 4.22em"></span></span>
+                                    <span><span data-pg-skeleton="text" style="--w: 4.5em"></span></span>
+                                    <span><span data-pg-skeleton="text" style="--w: 3.75em"></span></span>
+                                </h2>
+                            </div>
+                        </section>
+
+                        <section>
+                            <h2>The stripe</h2>
+                            <p>
+                                <code>data-pg-text-motion="stripe"</code> — mouse over one: three stripes run through the letters,
+                                over one and under the next. The current page — <code>aria-current</code> — keeps it.
+                            </p>
+                            <ul class="striped">
+                                <li><a href="#" data-pg-text-motion="stripe">work</a></li>
+                                <li><a href="#" data-pg-text-motion="stripe" aria-current="page">solutions</a></li>
+                                <li><a href="#" data-pg-text-motion="stripe">insights</a></li>
+                            </ul>
+                        </section>
+
+                        <section>
+                            <h2>Scramble</h2>
+                            <p>
+                                <code>data-pg-text-motion="scramble"</code> — the letters shuffle through random characters, then
+                                settle from left to right; each keeps its width, so nothing jitters. With
+                                <code>data-pg-text-motion-on="hover"</code>, on the mouse — mouse over these. The second has the
+                                stripe too; the third shuffles digits: <code>data-pg-text-motion-chars="digits"</code>.
+                            </p>
+                            <ul class="striped scrambled">
+                                <li><a href="#" data-pg-text-motion="scramble" data-pg-text-motion-on="hover">work</a></li>
+                                <li>
+                                    <a href="#" data-pg-text-motion="scramble stripe" data-pg-text-motion-on="hover">solutions</a>
+                                </li>
+                                <li>
+                                    <a href="#" data-pg-text-motion="scramble" data-pg-text-motion-on="hover"
+                                        data-pg-text-motion-chars="digits">insights</a>
+                                </li>
+                            </ul>
+                            <p class="note">As it comes into view, over 1.4s, from a string of your own — <code>01</code>:</p>
+                            <p class="code" id="code" data-pg-text-motion="scramble" data-pg-text-motion-chars="01"
+                                style="--pg-text-motion-duration: 1.4s">ACCESS GRANTED</p>
+                            <div class="row"><button type="button" data-replay="#code">Play again</button></div>
+                        </section>
+
+                        <section>
+                            <h2>Type</h2>
+                            <p>
+                                <code>data-pg-text-motion="type"</code> — a typewriter, a letter every 60ms behind a blinking
+                                caret. Given <code>data-pg-text-motion-words="websites|virtual tours|menus that move"</code>, each
+                                word is typed, held, erased, and the next — a screen reader reads the three once.
+                            </p>
+                            <p class="typed">
+                                We build
+                                <span data-pg-text-motion="type"
+                                    data-pg-text-motion-words="websites|virtual tours|menus that move">websites</span>
+                            </p>
+                            <p class="typed once" id="once" data-pg-text-motion="type">Typed once, then the caret waits.</p>
+                            <div class="row"><button type="button" data-replay="#once">Play again</button></div>
+                        </section>
+
+                        <section>
+                            <h2>Flap — a departures board</h2>
+                            <p>
+                                <code>data-pg-text-motion="flap"</code> — each letter a tile whose top half folds down, round the
+                                drum, until it shows its own; spaces are blank tiles, and
+                                <code>data-pg-text-motion-length</code> pads a column so it lines up. Every few seconds a row's
+                                remarks change, from code: <code>flapText(cell, "BOARDING")</code> — only the tiles that change
+                                turn. Mouse over “Departures”: <code>data-pg-text-motion-on="hover"</code>.
+                            </p>
+                            <div class="board-wrap">
+                                <table class="board">
+                                    <caption>
+                                        <span data-pg-text-motion="flap" data-pg-text-motion-on="hover">DEPARTURES</span>
+                                    </caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Time</th>
+                                            <th scope="col">Destination</th>
+                                            <th scope="col">Flight</th>
+                                            <th scope="col">Gate</th>
+                                            <th scope="col">Remarks</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="departures" aria-busy="true" aria-label="Loading the departures">
+                                        <tr aria-hidden="true"><td><span data-pg-skeleton style="--tiles: 5"></span></td><td><span data-pg-skeleton style="--tiles: 11"></span></td><td><span data-pg-skeleton style="--tiles: 6"></span></td><td><span data-pg-skeleton style="--tiles: 3"></span></td><td><span data-pg-skeleton style="--tiles: 10"></span></td></tr>
+                                        <tr aria-hidden="true"><td><span data-pg-skeleton style="--tiles: 5"></span></td><td><span data-pg-skeleton style="--tiles: 11"></span></td><td><span data-pg-skeleton style="--tiles: 6"></span></td><td><span data-pg-skeleton style="--tiles: 3"></span></td><td><span data-pg-skeleton style="--tiles: 10"></span></td></tr>
+                                        <tr aria-hidden="true"><td><span data-pg-skeleton style="--tiles: 5"></span></td><td><span data-pg-skeleton style="--tiles: 11"></span></td><td><span data-pg-skeleton style="--tiles: 6"></span></td><td><span data-pg-skeleton style="--tiles: 3"></span></td><td><span data-pg-skeleton style="--tiles: 10"></span></td></tr>
+                                        <tr aria-hidden="true"><td><span data-pg-skeleton style="--tiles: 5"></span></td><td><span data-pg-skeleton style="--tiles: 11"></span></td><td><span data-pg-skeleton style="--tiles: 6"></span></td><td><span data-pg-skeleton style="--tiles: 3"></span></td><td><span data-pg-skeleton style="--tiles: 10"></span></td></tr>
+                                        <tr aria-hidden="true"><td><span data-pg-skeleton style="--tiles: 5"></span></td><td><span data-pg-skeleton style="--tiles: 11"></span></td><td><span data-pg-skeleton style="--tiles: 6"></span></td><td><span data-pg-skeleton style="--tiles: 3"></span></td><td><span data-pg-skeleton style="--tiles: 10"></span></td></tr>
+                                        <tr aria-hidden="true"><td><span data-pg-skeleton style="--tiles: 5"></span></td><td><span data-pg-skeleton style="--tiles: 11"></span></td><td><span data-pg-skeleton style="--tiles: 6"></span></td><td><span data-pg-skeleton style="--tiles: 3"></span></td><td><span data-pg-skeleton style="--tiles: 10"></span></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="row"><button type="button" data-replay="#departures">Play again</button></div>
+                        </section>
+
+                        <section>
+                            <h2>Appear — a paragraph</h2>
+                            <p>
+                                <code>data-pg-text-motion="appear"</code> — each letter where it stands, on the line: it switches on,
+                                12ms after the one before, in reading order — a line, then the next.
+                            </p>
+                            <div id="appear-here" aria-busy="true" aria-label="Loading the text">
+                                <p class="appear" data-pg-skeleton="text" aria-hidden="true"></p>
+                            </div>
+                            <div class="row"><button type="button" data-replay="#appear">Play again</button></div>
+                        </section>
+
+                        <section>
+                            <h2>Gather</h2>
+                            <p>
+                                <code>data-pg-text-motion="gather"</code> — the logo at the top left, as Poppr's: scroll, and its
+                                letters tilt, step apart, gather into the middle and fade; stop, and they come back. The package
+                                marks the page while it scrolls — <code>html[data-pg-text-motion-scrolling]</code> — and the icon
+                                in their place is this page's own CSS on it. With Lenis or without.
+                            </p>
+                        </section>
+
+                        <section>
+                            <h2>Only split</h2>
+                            <p>
+                                <code>data-pg-text-motion-split="chars"</code> — the pieces, and nothing else. Each letter carries
+                                <code>--pg-text-motion-i</code>; this wave is the page's own CSS. Mouse over it.
+                            </p>
+                            <p class="wave" data-pg-text-motion-split="chars">hello there</p>
+                        </section>
+
+                        <section>
+                            <h2>The menu</h2>
+                            <p>
+                                The round button: <code>data-pg-text-motion="letters stripe"</code> and
+                                <code>data-pg-text-motion-on="code"</code> on each item; <code>playTextMotion(menu)</code> as it
+                                opens, <code>resetTextMotion(menu)</code> once it has closed. Each row starts 50ms later and further
+                                right — two custom properties on it.
+                            </p>
+                        </section>
+                    </div>
+                </main>
+            </div>
+            <div class="pg-bodyDown">
+                <footer class="foot">@plusguard/text-motion</footer>
+            </div>
+        </div>
+
+        <!-- scroll-lock: treated as a dialog — the page still, the focus in and back,
+             Escape. The letters as it opens and closes are the script's. -->
+        <button type="button" class="open-menu" data-pg-target-functions="open-menu">Menu</button>
+        <div
+            class="menu"
+            id="menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            data-pg-target="menu"
+            data-pg-target-active="false"
+            data-pg-target-scroll-lock="true"
+        >
+            <button type="button" class="close-menu" data-pg-target-functions="close-menu" aria-label="Close the menu">×</button>
+            <div class="menu-info">
+                <small>Get in touch</small>
+                <a href="#" data-pg-target-functions="close-menu">hello@example.com</a><br />
+                <a href="#" data-pg-target-functions="close-menu">+32 (0)9 000 00 00</a>
+            </div>
+            <ul>
+                <li>
+                    <a href="#" data-pg-target-functions="close-menu" data-pg-text-motion="letters stripe" data-pg-text-motion-on="code"
+                        style="--pg-text-motion-delay: 200ms; --pg-text-motion-distance: 150px">work</a
+                    ><span class="badge">46</span>
+                </li>
+                <li>
+                    <a href="#" data-pg-target-functions="close-menu" data-pg-text-motion="letters stripe" data-pg-text-motion-on="code"
+                        style="--pg-text-motion-delay: 250ms; --pg-text-motion-distance: 300px">solutions</a>
+                </li>
+                <li>
+                    <a href="#" data-pg-target-functions="close-menu" data-pg-text-motion="letters stripe" data-pg-text-motion-on="code"
+                        style="--pg-text-motion-delay: 300ms; --pg-text-motion-distance: 450px">about us</a>
+                </li>
+                <li>
+                    <a href="#" data-pg-target-functions="close-menu" data-pg-text-motion="letters stripe" data-pg-text-motion-on="code"
+                        style="--pg-text-motion-delay: 350ms; --pg-text-motion-distance: 600px">insights</a>
+                </li>
+                <li>
+                    <a href="#" data-pg-target-functions="close-menu" data-pg-text-motion="letters stripe" data-pg-text-motion-on="code"
+                        style="--pg-text-motion-delay: 400ms; --pg-text-motion-distance: 750px">careers</a
+                    ><span class="badge yellow">3</span>
+                </li>
+                <li>
+                    <a href="#" data-pg-target-functions="close-menu" data-pg-text-motion="letters stripe" data-pg-text-motion-on="code"
+                        style="--pg-text-motion-delay: 450ms; --pg-text-motion-distance: 900px">contact</a>
+                </li>
+            </ul>
+        </div>
+
+        <script type="module">
+            import {
+                flapText,
+                initTextMotion,
+                playTextMotion,
+                resetTextMotion,
+            } from "https://cdn.jsdelivr.net/npm/@plusguard/text-motion@1.2.4/dist/index.js";
+            import { initAnchor, setAnchorScroller } from "https://cdn.jsdelivr.net/npm/@plusguard/anchor@3.4.4/dist/index.js";
+            import { initLoadingProgress } from "https://cdn.jsdelivr.net/npm/@plusguard/loading-progress@1.3.2/dist/index.js";
+            import { initScrollbar } from "https://cdn.jsdelivr.net/npm/@plusguard/scrollbar@1.1.4/dist/index.js";
+            import { initTargetFunctions } from "https://cdn.jsdelivr.net/npm/@plusguard/target-functions@3.3.2/dist/index.js";
+
+            /* ---------- The packages ---------- */
+
+            initLoadingProgress();
+            initTextMotion();
+            initAnchor();
+            initScrollbar();
+            initTargetFunctions();
+
+            const query = new URLSearchParams(location.search);
+            if (query.get("lenis") !== "0") {
+                import("https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.mjs").then(({ default: Lenis }) => {
+                    // autoToggle: stopped while the open menu locks the page.
+                    const lenis = new Lenis({ autoRaf: true, autoToggle: true });
+                    // The logo's way back to the top glides with Lenis.
+                    setAnchorScroller((top, ms, easing) =>
+                        lenis.scrollTo(top, ms ? { duration: ms / 1000, easing } : { immediate: true }),
+                    );
+                    // Our own bar taken hold of, a glide still running stops there.
+                    document
+                        .querySelector('[data-pg-scrollbar=""]')
+                        ?.addEventListener("pointerdown", () => lenis.scrollTo(lenis.scroll, { immediate: true }));
+                });
+            }
+
+            /* ---------- The server ---------- */
+
+            // On a site: await (await fetch("/api/page")).json() — or written into the
+            // HTML by the server, with no wait at all. Here a timer is the server: it
+            // takes as long as the box at the top left says. The line at the top waits
+            // for whatever is aria-busy.
+            const server = (answer) => new Promise((done) => setTimeout(done, window.pgDemo.ms, answer));
+            // Marked text put on the page is all it takes: text-motion splits it, and
+            // plays it — at once if it is in view, or as you come to it.
+            const put = (id, html) => {
+                const box = document.getElementById(id);
+                box.innerHTML = html;
+                box.setAttribute("aria-busy", "false");
+                box.removeAttribute("aria-label");
+            };
+            // The spaces between the lines are for a screen reader: "custom virtual".
+            const spans = (lines) => lines.map((line) => `<span>${line}</span>`).join(" ");
+
+            server(["custom", "virtual", "tours"]).then((lines) => {
+                put("hero-here", `<h2 class="big" id="hero" data-pg-text-motion="letters">${spans(lines)}</h2>`);
+                put(
+                    "smooth-here",
+                    `<h2 class="big" id="smooth" data-pg-text-motion="letters"
+                        style="--pg-text-motion-ease: cubic-bezier(0.19, 1, 0.22, 1)">${spans(lines)}</h2>`,
+                );
+            });
+
+            server(
+                "We build virtual tours and immersive websites that people <em>actually explore</em> — for hotels, " +
+                    "museums, factories and whole cities, from the first photograph to the last line of code.",
+            ).then((story) => {
+                put("story-here", `<p class="lines" id="story" data-pg-text-motion="lines">${story}</p>`);
+                put(
+                    "story-slow-here",
+                    `<p class="lines" id="story-slow" data-pg-text-motion="lines"
+                        style="--pg-text-motion-stagger: 250ms">${story}</p>`,
+                );
+            });
+
+            server(["let's make", "great work", "together"]).then((lines) =>
+                put("later-here", `<h2 class="big" data-pg-text-motion="letters">${spans(lines)}</h2>`),
+            );
+
+            server(
+                "Every project starts with a walk through the place itself — the light at nine in the morning, the " +
+                    "sound of the lobby, the way people find the stairs. We photograph it, we build it again in the " +
+                    "browser, and we keep going until opening the page feels like opening the door.",
+            ).then((text) => put("appear-here", `<p class="appear" id="appear" data-pg-text-motion="appear">${text}</p>`));
+
+            // The board: its tiles start blank and turn to what came. Then, every few
+            // seconds, a flight moves on — its remarks turned, as a board does.
+            server([
+                ["08:45", "AMSTERDAM", "PG1958", "B12", "BOARDING"],
+                ["09:10", "LONDON", "PG0677", "A04", "GATE OPEN"],
+                ["09:35", "NEW YORK", "PG0001", "F07", "DELAYED"],
+                ["10:05", "TOKYO", "PG0218", "C21", "FINAL CALL"],
+                ["10:20", "BARCELONA", "PG7843", "B03", "DEPARTED"],
+                ["10:50", "DUBAI", "PG0124", "E11", "ON TIME"],
+            ]).then((flights) => {
+                const cell = (text, more = "") => `<td><span data-pg-text-motion="flap"${more}>${text}</span></td>`;
+                put(
+                    "departures",
+                    flights
+                        .map(
+                            ([time, to, flight, gate, remarks]) =>
+                                `<tr>${cell(time)}${cell(to, ' data-pg-text-motion-length="11"')}${cell(flight)}${cell(gate)}${cell(
+                                    remarks,
+                                    ` class="remarks" data-pg-text-motion-length="10"${remarks === "DELAYED" ? " data-late" : ""}`,
+                                )}</tr>`,
+                        )
+                        .join(""),
+                );
+                // A flight's day: on time, gate open, boarding, final call,
+                // departed — and the board's next flight on time again. A delay
+                // ends with the gate opening.
+                const next = {
+                    "ON TIME": "GATE OPEN",
+                    "GATE OPEN": "BOARDING",
+                    BOARDING: "FINAL CALL",
+                    "FINAL CALL": "DEPARTED",
+                    DEPARTED: "ON TIME",
+                    DELAYED: "GATE OPEN",
+                };
+                const cells = [...document.querySelectorAll("#departures .remarks")];
+                const status = flights.map((flight) => flight[4]);
+                let turn = 0;
+                setInterval(() => {
+                    const k = turn++ % cells.length;
+                    status[k] = next[status[k]] || "ON TIME";
+                    cells[k].toggleAttribute("data-late", status[k] === "DELAYED");
+                    flapText(cells[k], status[k]);
+                }, 3500);
+            });
+
+            /* ---------- The menu ---------- */
+
+            // Who opens and closes it — the button, a link, Escape — is
+            // target-functions': it writes data-pg-target-active, and that is all the
+            // letters listen to. Played as it opens, hidden again once it has faded out.
+            {
+                const menu = document.getElementById("menu");
+                const isOpen = () => menu.getAttribute("data-pg-target-active") === "true";
+                let was = isOpen();
+                let closing = 0;
+                new MutationObserver(() => {
+                    if (isOpen() === was) return;
+                    was = !was;
+                    clearTimeout(closing);
+                    if (was) {
+                        resetTextMotion(menu);
+                        playTextMotion(menu);
+                    } else closing = setTimeout(() => resetTextMotion(menu), 350);
+                }).observe(menu, { attributeFilter: ["data-pg-target-active"] });
+            }
+
+            /* ---------- The example's own ---------- */
+
+            // Links here go nowhere.
+            document.addEventListener("click", (e) => e.target.closest?.('a[href="#"]') && e.preventDefault());
+
+            document.querySelectorAll("[data-replay]").forEach((b) =>
+                b.addEventListener("click", () => playTextMotion(b.dataset.replay)),
+            );
+
+            // The switches: each one a link to this page with one value changed.
+            document.querySelectorAll("[data-q]").forEach((a) => {
+                const next = new URLSearchParams(query);
+                if (a.dataset.v) next.set(a.dataset.q, a.dataset.v);
+                else next.delete(a.dataset.q);
+                a.href = `?${next}`;
+                if ((query.get(a.dataset.q) ?? "") === a.dataset.v) a.setAttribute("aria-current", "true");
+            });
+        </script>
+        <script>
+            // The colour-scheme switch: one choice for every example, kept in this
+            // browser — an example open in another tab follows it.
+            (() => {
+                const key = "pg-example-scheme";
+                const root = document.documentElement;
+                const system = matchMedia("(prefers-color-scheme: dark)");
+                const buttons = document.querySelectorAll("[data-scheme-choice]");
+                let choice = "system";
+                try {
+                    choice = localStorage.getItem(key) || "system";
+                } catch {}
+                const apply = () => {
+                    const dark = choice === "dark" || (choice === "system" && system.matches);
+                    root.dataset.scheme = dark ? "dark" : "light";
+                    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.schemeChoice === choice)));
+                };
+                buttons.forEach((b) =>
+                    b.addEventListener("click", () => {
+                        choice = b.dataset.schemeChoice;
+                        try {
+                            localStorage.setItem(key, choice);
+                        } catch {}
+                        apply();
+                    }),
+                );
+                system.addEventListener("change", apply);
+                addEventListener("storage", (e) => {
+                    if (e.key !== key) return;
+                    choice = e.newValue || "system";
+                    apply();
+                });
+                apply();
+            })();
+        </script>
+    </body>
+</html>

@@ -74,12 +74,23 @@ Without the bounce — in, and stop — an ease-out in place of the spring:
 <h1 data-pg-text-motion="letters" style="--pg-text-motion-ease: cubic-bezier(0.19, 1, 0.22, 1)">…</h1>
 ```
 
+The letters wait 150px to the right of their place
+(`--pg-text-motion-distance`): near the screen's edge — on a phone, say —
+that is wider than the page. Cut it on what is as wide as the screen, or the
+page scrolls sideways:
+
+```css
+.page {
+    overflow-x: clip; /* not hidden: that would make a scroller of it */
+}
+```
+
 ### Lines
 
 The text is split where it wraps; each line is a box that clips (the
 mask), and the line inside rises into it. The lines are measured once the
-fonts are in and measured again as the element's width changes — a played
-element stays played.
+fonts are in and measured again as the element's width or font size
+changes — a played element stays played.
 
 One line after another, each rising once the one before is nearly in:
 
@@ -352,7 +363,7 @@ without Lenis — the switch at the top of each.
 
 text-motion splits; GSAP can do the moving. `splitText()` gives the pieces
 — each read aloud once, lines in a mask — and splits the lines again as the
-width changes, calling `onSplit` each time:
+width or the font size changes, calling `onSplit` each time:
 
 ```js
 import { splitText } from "@plusguard/text-motion";
@@ -416,8 +427,65 @@ Each opens by double-clicking, with or without Lenis.
   layout, letters, lines, the stripe, scramble, type, the departures board
   (its remarks turned with `flapText()`), a paragraph that appears, the
   gathering logo, only split and the menu — and the same page put
-  together from them, its texts and its Lenis switch (`?lenis`) as the
-  static one's.
+  together from them, its texts, its Lenis switch (`?lenis`) and its colour
+  scheme as the static one's.
+
+## In practice, with our other packages
+
+The same page once more, the way we would build it on a site — start from
+this one: [`examples/in-practice/static`](examples/in-practice/static/index.html),
+[`examples/in-practice/react`](examples/in-practice/react/Example.tsx), and
+the look they share, [`example.css`](examples/in-practice/example.css).
+
+| Package | What it does there |
+| --- | --- |
+| `skeleton` | Grey before the text — the titles, the paragraphs, the board — each the size of the real one |
+| `loading-progress` | The line along the top, until nothing on the page is `aria-busy` |
+| `target-functions` | Opens and closes the menu: the page still, Escape, and the focus in and back |
+| `anchor` | The logo: back to the top |
+| `scrollbar`, Lenis | The page's scroll and its bar; both step aside while the menu is open |
+
+- **Text that comes later moves too.** Marked text put on the page is all it
+  takes: text-motion finds it, splits it and plays it — at once if it is in
+  view, or as you come to it. There is nothing to call again.
+
+  ```js
+  box.innerHTML = `<h2 data-pg-text-motion="letters">${title}</h2>`;
+  box.setAttribute("aria-busy", "false");
+  ```
+
+- **Nothing moves out of its place.** A `data-pg-skeleton="text"` with the
+  text's own class is as tall as its lines. A board's cell is as wide as its
+  tiles: `calc(var(--tiles) * 0.98em - 0.08em)` — 0.9em a tile, 0.08em between.
+- **In React, the grey is one element and the text another.** The package
+  rewrites a marked element's children, so do not fill the grey one in: put the
+  marked one in its place, with a `key` of its own.
+- **A menu another script opens.** `target-functions` writes
+  `data-pg-target-active`; the letters listen to that alone — so they play and
+  hide whoever closes the menu: the button, a link, Escape.
+
+  ```js
+  const isOpen = () => menu.getAttribute("data-pg-target-active") === "true";
+  let was = isOpen();
+  let closing = 0;
+  new MutationObserver(() => {
+      if (isOpen() === was) return;
+      was = !was;
+      clearTimeout(closing);
+      if (was) {
+          resetTextMotion(menu);
+          playTextMotion(menu);
+      } else closing = setTimeout(() => resetTextMotion(menu), 350); // once it has faded out
+  }).observe(menu, { attributeFilter: ["data-pg-target-active"] });
+  ```
+
+Lenis and our bar are recommended, not needed: `?lenis=0`, `?bar=0`. The page
+stands on the skeleton every site of ours has — the page in `.pg-bodyUp`, the
+footer in `.pg-bodyDown`, both in `.pg-body`.
+
+The box at the top left is the example's, not the page's: how long the
+made-up server takes, from 0 to 5 seconds. On a site, leave out its files —
+`demo.css`, `static/demo.js` and `react/DemoWait.tsx`.
 
 ## License
 

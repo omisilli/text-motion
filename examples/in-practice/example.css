@@ -1,0 +1,579 @@
+/*
+ * The page's look, the same in the static and the React example: that of
+ * examples/static, with skeleton's grey in what the server sends.
+ *
+ * No data-pg-scrollbar-gutter: the column keeps 1.25rem to the screen's edge,
+ * wider than our bar's strip.
+ */
+
+:root {
+    --bg: #f6f6f4;
+    --surface: #ffffff;
+    --fg: #18181b;
+    --muted: #6b6b72;
+    --line: #e4e4e0;
+    --accent: #a374ff;
+    --menu-bg: #f8f7f3;
+    --menu-fg: #1d1d1f;
+    color-scheme: light;
+    /* The demo's box starts under the logo. */
+    --demo-wait-top: 4.25rem;
+}
+/* The browser's own bar (?bar=0): its room is kept while the menu is open. */
+:root:not(:has([data-pg-scrollbar=""])) {
+    scrollbar-gutter: stable;
+}
+/* Dark: as the switch says — or the system, its default. */
+:root[data-scheme="dark"] {
+    --bg: #111113;
+    --surface: #1b1b1f;
+    --fg: #ededef;
+    --muted: #9a9aa3;
+    --line: #2c2c31;
+    --menu-bg: #1b1b1f;
+    --menu-fg: #f1f1f3;
+    color-scheme: dark;
+}
+* {
+    box-sizing: border-box;
+    margin: 0;
+}
+body {
+    font:
+        17px/1.6 system-ui,
+        -apple-system,
+        "Segoe UI",
+        Roboto,
+        sans-serif;
+    color: var(--fg);
+    background: var(--bg);
+}
+code {
+    font:
+        0.85em/1.4 ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+}
+a {
+    color: inherit;
+}
+button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+/* The skeleton every site of ours stands on: the page above, the footer
+   below, at the screen's bottom however short the page is. */
+.pg-body {
+    width: 100%;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+}
+.pg-bodyUp {
+    width: 100%;
+    flex: 1;
+    position: relative;
+    /* The letters start 150px to the right: what is beyond the screen is cut
+       there — without it they widen the page on a phone. */
+    overflow-x: clip;
+}
+.pg-bodyDown {
+    width: 100%;
+    overflow: hidden;
+}
+.foot {
+    /* Room at the right for the menu button. */
+    padding: 2rem 6.5rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+}
+
+.page {
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 4rem 1.25rem 10rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6rem;
+}
+h1 {
+    font-size: clamp(2.4rem, 7vw, 4.5rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.04em;
+}
+h2 {
+    font-size: 1.375rem;
+    margin-bottom: 0.5rem;
+}
+/* :where: no heavier than p alone, so a class below still wins. */
+:where(.page) p {
+    max-width: 46rem;
+    color: var(--muted);
+}
+.lead {
+    margin-top: 1rem;
+}
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-top: 1rem;
+}
+.row > a,
+.row > button {
+    font-size: 0.85rem;
+    text-decoration: none;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 0.6rem;
+    background: var(--surface);
+}
+.row > a[aria-current="true"] {
+    background: var(--fg);
+    color: var(--bg);
+    border-color: var(--fg);
+}
+
+/* The colour-scheme switch. */
+.scheme {
+    display: inline-flex;
+    width: fit-content;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+}
+.scheme button {
+    padding: 0.35rem 0.8rem;
+    border: 0;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    color: var(--muted);
+    background: none;
+}
+.scheme button[aria-pressed="true"] {
+    color: var(--bg);
+    background: var(--fg);
+}
+
+/* The switches: with Lenis and our own bar, and without. */
+.switches {
+    display: grid;
+    gap: 0.6rem;
+    margin-top: 1rem;
+    font-size: 0.875rem;
+}
+.switches > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+.switches span {
+    width: 100%;
+    color: var(--muted);
+}
+@media (min-width: 40rem) {
+    .switches span {
+        width: 8rem;
+    }
+}
+.switches a {
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    text-decoration: none;
+    background: var(--surface);
+}
+.switches a[aria-current="true"] {
+    color: var(--bg);
+    background: var(--fg);
+    border-color: var(--fg);
+}
+
+/* Big, heavy, tight — Poppr's titles. */
+.big {
+    font-size: clamp(3rem, 11vw, 8.5rem);
+    font-weight: 900;
+    line-height: 0.92;
+    letter-spacing: -0.055em;
+    color: var(--fg);
+}
+.big > span {
+    display: block;
+}
+.big > span:nth-child(2) {
+    padding-left: 0.6em;
+}
+.big > span:nth-child(3) {
+    padding-left: 1.6em;
+}
+.lines {
+    margin-top: 1rem;
+    max-width: 52rem;
+    font-size: clamp(1.4rem, 3.2vw, 2.3rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--fg);
+}
+.lines em {
+    color: var(--accent);
+}
+.note {
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+}
+
+/* On its way: each line's grey as long as its words, each paragraph's in as
+   many lines as it will wrap to. */
+.big > span > [data-pg-skeleton] {
+    width: var(--w);
+    --pg-skeleton-line: 0.7lh;
+    --pg-skeleton-last: 100%;
+}
+.lines[data-pg-skeleton] {
+    --pg-skeleton-lines: 6;
+}
+.appear[data-pg-skeleton] {
+    --pg-skeleton-lines: 7;
+}
+@media (min-width: 40rem) {
+    .lines[data-pg-skeleton] {
+        --pg-skeleton-lines: 3;
+    }
+    .appear[data-pg-skeleton] {
+        --pg-skeleton-lines: 4;
+    }
+}
+/* The words grow with the screen: a line more. */
+@media (min-width: 64rem) {
+    .lines[data-pg-skeleton] {
+        --pg-skeleton-lines: 4;
+    }
+}
+
+/* Stripe links. */
+.striped {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 2.5rem;
+    margin-top: 1rem;
+    padding: 0;
+    list-style: none;
+    font-size: clamp(2rem, 6vw, 4rem);
+    font-weight: 900;
+    letter-spacing: -0.045em;
+    line-height: 1.1;
+}
+.striped a {
+    text-decoration: none;
+}
+
+/* Only split: a wave of your own, from each letter's index. */
+.wave {
+    margin-top: 1rem;
+    font-size: clamp(2rem, 6vw, 4rem);
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    width: fit-content;
+}
+.wave .pg-text-motion-char {
+    transition: translate 0.5s var(--pg-text-motion-spring) calc(var(--pg-text-motion-i) * 25ms);
+}
+@media (hover: hover) {
+    .wave:hover .pg-text-motion-char {
+        translate: 0 -0.18em;
+    }
+}
+
+/* Scramble. */
+.scrambled {
+    font-variant-numeric: tabular-nums;
+}
+.code {
+    margin-top: 1rem;
+    font:
+        800 clamp(1.6rem, 5vw, 3.2rem) / 1.1 ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+    letter-spacing: 0.04em;
+    color: var(--fg);
+}
+
+/* Type. */
+.typed {
+    margin-top: 1rem;
+    max-width: none;
+    font-size: clamp(1.8rem, 5vw, 3.4rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    color: var(--fg);
+}
+.typed [data-pg-text-motion] {
+    color: var(--accent);
+    --pg-text-motion-caret-color: var(--fg);
+}
+.typed.once {
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+/* The logo: while the page scrolls its letters gather into the
+   middle and the icon takes their place. */
+.logo {
+    position: fixed;
+    top: 1.25rem;
+    left: 1.25rem;
+    z-index: 10;
+    display: grid;
+    place-items: center;
+    font-size: 1.75rem;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    text-decoration: none;
+}
+.logo > * {
+    grid-area: 1 / 1;
+}
+.logo-icon {
+    width: 2.1rem;
+    aspect-ratio: 1;
+    opacity: 0;
+    scale: 0.6;
+    transition:
+        opacity 0.2s,
+        scale 0.3s;
+}
+.logo-icon svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+html[data-pg-text-motion-scrolling] .logo-icon {
+    opacity: 1;
+    scale: 1;
+    transition:
+        opacity 0.22s 0.2s,
+        scale 0.5s var(--pg-text-motion-spring) 0.2s;
+}
+
+/* The departures board. */
+.board-wrap {
+    margin-top: 1rem;
+    overflow-x: auto;
+    border-radius: 0.9rem;
+    background: #0d0d0f;
+    padding: 1.25rem;
+    color: #f4f1e8;
+}
+.board {
+    border-collapse: separate;
+    border-spacing: 0.9rem 0.45rem;
+    margin: -0.45rem -0.9rem;
+    font:
+        700 clamp(0.95rem, 1.9vw, 1.35rem) / 1 ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+    text-transform: uppercase;
+    --pg-text-motion-tile-bg: #232327;
+}
+.board caption {
+    text-align: left;
+    padding: 0 0.9rem 0.6rem;
+    font-size: 1.5em;
+    /* A tile's height from the start, before the script makes them. */
+    height: calc(1.3em + 0.6rem);
+    --pg-text-motion-tile-color: #ffd074;
+}
+.board th {
+    text-align: left;
+    font-size: 0.6em;
+    letter-spacing: 0.15em;
+    color: #8c8c94;
+    font-weight: 700;
+}
+.board td {
+    white-space: nowrap;
+}
+.board [data-pg-skeleton] {
+    /* On the line as the tiles are, so a row is as tall. */
+    display: inline-block;
+    vertical-align: middle;
+    /* So many tiles, 0.9em each, 0.08em between them. */
+    width: calc(var(--tiles) * 0.98em - 0.08em);
+    height: 1.3em;
+    border-radius: 0.12em;
+}
+.board .remarks {
+    --pg-text-motion-tile-color: #22d3b8;
+}
+.board .remarks[data-late] {
+    --pg-text-motion-tile-color: #ff8a5c;
+}
+
+/* A paragraph, letter after letter. */
+.appear {
+    margin-top: 1rem;
+    max-width: 44rem;
+    font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+    line-height: 1.45;
+    color: var(--fg);
+}
+
+.spacer {
+    height: 60svh;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+/* The menu. */
+.open-menu,
+.close-menu {
+    width: 4.25rem;
+    height: 4.25rem;
+    border: 0;
+    border-radius: 50%;
+    color: #fff;
+    background: var(--accent);
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+.open-menu {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 10;
+}
+.close-menu {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    color: var(--menu-fg);
+    background: none;
+    border: 1px solid var(--accent);
+    font-size: 1.5rem;
+}
+.menu {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    gap: 2rem;
+    padding: 2rem clamp(1.25rem, 4vw, 3.5rem);
+    /* Its letters start further right still. */
+    overflow-x: clip;
+    color: var(--menu-fg);
+    background: var(--menu-bg);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+        opacity 0.35s,
+        visibility 0.35s;
+}
+/* Visible at once as it opens, so its close button can take the
+   focus; hidden only once it has faded, as it closes. */
+.menu[data-pg-target-active="true"] {
+    opacity: 1;
+    visibility: visible;
+    transition:
+        opacity 0.35s,
+        visibility 0s;
+}
+.menu-info {
+    order: 2;
+    font-size: clamp(1.1rem, 2.2vw, 1.75rem);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+.menu-info small {
+    display: block;
+    margin-bottom: 1rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+.menu-info a {
+    text-decoration: none;
+}
+.menu ul {
+    padding: 0;
+    list-style: none;
+}
+.menu li a {
+    display: inline-block;
+    font-size: clamp(2.6rem, 8.5vw, 6.5rem);
+    font-weight: 900;
+    line-height: 0.98;
+    letter-spacing: -0.055em;
+    text-decoration: none;
+}
+.badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.9rem;
+    height: 1.9rem;
+    margin-left: 0.4rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    vertical-align: top;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: #1d1d1f;
+    background: #22d3b8;
+    scale: 0;
+}
+.badge.yellow {
+    background: #ffd074;
+}
+/* The badges grow on the same spring, 100ms apart. */
+.menu[data-pg-target-active="true"] .badge {
+    scale: 1;
+    transition: scale 1.29s var(--pg-text-motion-spring) 0.55s;
+}
+.menu[data-pg-target-active="true"] .badge.yellow {
+    transition-delay: 0.65s;
+}
+@media (min-width: 48rem) {
+    .menu {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+        align-content: normal;
+    }
+    .menu-info {
+        order: 0;
+        align-self: end;
+        padding-bottom: 2rem;
+    }
+}
+
+/* Demo only (demo.css): where the box at the top left stands beside the column,
+   the column moves over. */
+@media (min-width: 80rem) {
+    .page {
+        margin-left: max(17rem, (100% - 68rem) / 2);
+    }
+}

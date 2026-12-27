@@ -63,10 +63,12 @@
                 color: inherit;
                 cursor: pointer;
             }
+            /* As wide as the screen, its text in a column: the letters start
+               150px to the right, and what is beyond the screen is cut there —
+               without it they widen the page on a phone. */
             .page {
-                max-width: 68rem;
-                margin: 0 auto;
-                padding: 4rem 1.25rem 10rem;
+                overflow-x: clip;
+                padding: 4rem max(1.25rem, (100% - 65.5rem) / 2) 10rem;
                 display: grid;
                 grid-template-columns: minmax(0, 1fr);
                 gap: 6rem;
@@ -302,6 +304,8 @@
                 text-align: left;
                 padding: 0 0.9rem 0.6rem;
                 font-size: 1.5em;
+                /* A tile's height from the start, before the script makes them. */
+                height: calc(1.3em + 0.6rem);
                 --pg-text-motion-tile-color: #ffd074;
             }
             .board th {
@@ -331,7 +335,7 @@
             }
 
             .spacer {
-                height: 60vh;
+                height: 60svh;
                 display: grid;
                 place-items: center;
                 color: var(--muted);
@@ -370,10 +374,13 @@
                 inset: 0;
                 z-index: 20;
                 display: grid;
-                grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+                grid-template-columns: minmax(0, 1fr);
+                align-content: center;
                 align-items: center;
                 gap: 2rem;
                 padding: 2rem clamp(1.25rem, 4vw, 3.5rem);
+                /* Its letters start further right still. */
+                overflow-x: clip;
                 color: var(--menu-fg);
                 background: var(--menu-bg);
                 opacity: 0;
@@ -392,8 +399,7 @@
                     visibility 0s;
             }
             .menu-info {
-                align-self: end;
-                padding-bottom: 2rem;
+                order: 2;
                 font-size: clamp(1.1rem, 2.2vw, 1.75rem);
                 line-height: 1.25;
                 letter-spacing: -0.02em;
@@ -449,14 +455,15 @@
             .menu[data-open] .badge.yellow {
                 transition-delay: 0.65s;
             }
-            @media (max-width: 48rem) {
+            @media (min-width: 48rem) {
                 .menu {
-                    grid-template-columns: minmax(0, 1fr);
-                    align-content: center;
+                    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+                    align-content: normal;
                 }
                 .menu-info {
-                    order: 2;
-                    padding: 0;
+                    order: 0;
+                    align-self: end;
+                    padding-bottom: 2rem;
                 }
             }
             html:has(.menu[data-open]) {

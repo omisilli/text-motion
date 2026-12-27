@@ -191,6 +191,7 @@ function build(h) {
     // Lines need the element laid out: with no width (display: none) they
     // wait for one — the resize observer brings them.
     h.width = el.getBoundingClientRect().width;
+    h.size = getComputedStyle(el).fontSize;
     if (types.has("lines") && h.width > 0) {
         splitLines(layer, parts);
         if (h.mask)
@@ -277,6 +278,7 @@ function makeSplit(el, options) {
         parts: { chars: [], words: [], lines: [] },
         split,
         width: 0,
+        size: "",
         resize: null,
         onSplit: options.onSplit,
         dead: false,
@@ -294,7 +296,9 @@ function makeSplit(el, options) {
                 queued = requestAnimationFrame(() => {
                     queued = 0;
                     const w = el.getBoundingClientRect().width;
-                    if (!h.dead && Math.abs(w - h.width) > 0.5)
+                    if (h.dead)
+                        return;
+                    if (Math.abs(w - h.width) > 0.5 || getComputedStyle(el).fontSize !== h.size)
                         build(h);
                 });
             });
@@ -304,7 +308,8 @@ function makeSplit(el, options) {
     return split;
 }
 /* The pieces of an element, for your own CSS or GSAP. Lines are split
-   again as the width changes and as fonts arrive — onSplit each time. */
+   again as the width or the font size changes and as fonts arrive —
+   onSplit each time. */
 export function splitText(target, options = {}) {
     const el = typeof target === "string" ? document.querySelector(target) : target;
     if (!(el instanceof HTMLElement))
