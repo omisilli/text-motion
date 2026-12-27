@@ -569,11 +569,3 @@ html[data-pg-text-motion-scrolling] .logo-icon {
         padding-bottom: 2rem;
     }
 }
-
-/* Demo only (demo.css): where the box at the top left stands beside the column,
-   the column moves over. */
-@media (min-width: 80rem) {
-    .page {
-        margin-left: max(17rem, (100% - 68rem) / 2);
-    }
-}
