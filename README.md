@@ -334,7 +334,8 @@ a new element.
 
 The pieces are `aria-hidden`, and a visually hidden copy of the text
 stands beside them — a screen reader reads "Custom virtual tours", not
-"C, u, s, t…". An element with links or buttons inside keeps them as they
+"C, u, s, t…". Selected with a mouse and copied, the text is there once: the
+copy is not selected. An element with links or buttons inside keeps them as they
 are: its pieces are not hidden, and no copy is added. A board's copy
 follows `flapText()` — the new text, not its tiles.
 

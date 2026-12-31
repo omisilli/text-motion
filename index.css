@@ -83,7 +83,8 @@
     );
 }
 
-/* Read aloud in place of the pieces; not seen. */
+/* Read aloud in place of the pieces; not seen — nor selected with them: the
+   text would be copied twice. */
 .pg-text-motion-sr {
     position: absolute;
     width: 1px;
@@ -94,6 +95,8 @@
     clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
+    -webkit-user-select: none;
+    user-select: none;
 }
 /* It is laid out from its own element: in a box that scrolls sideways — a
    board on a phone — it scrolls with the text, and does not widen the page. */
